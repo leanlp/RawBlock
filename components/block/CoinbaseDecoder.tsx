@@ -40,26 +40,8 @@ export default function CoinbaseDecoder({ coinbaseTxid }: { coinbaseTxid: string
         setError(null);
         setRawCoinbaseHex("");
         try {
-            const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-            const canUseBackend = baseUrl.length > 0;
-            const res = canUseBackend
-                ? await fetch(`${baseUrl}/api/decode-tx`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ query: coinbaseTxid })
-                })
-                : null;
-
-            if (!res || !res.ok) {
-                // fallback to mempool.space for demo purposes
-                const mempoolRes = await fetch(`https://mempool.space/api/tx/${coinbaseTxid}`);
-                if (!mempoolRes.ok) throw new Error("Failed to fetch coinbase transaction");
-                const tx = await mempoolRes.json();
-                const resolved = resolveTxPayload(tx);
-                setDecoded(resolved);
-                setRawCoinbaseHex(extractCoinbaseHex(resolved));
-                return;
-            }
+            const res = await fetch(`/api/tx/${coinbaseTxid}`);
+            if (!res.ok) throw new Error("Failed to fetch coinbase transaction");
 
             const data = await res.json();
             const resolved = resolveTxPayload(data);

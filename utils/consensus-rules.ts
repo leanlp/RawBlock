@@ -51,6 +51,7 @@ export interface BlockData {
     header: BlockHeader;
     transactions: Transaction[];
     txCount: number;
+    txids?: string[];
     size: number;
     weight: number;
     strippedsize: number;
@@ -294,7 +295,7 @@ export function validateBlock(block: BlockData): ValidationStep[] {
     // STAGE 2: MERKLE ROOT VERIFICATION
     // ═══════════════════════════════════════════════════════════════
     
-    const txids = block.transactions.map(tx => tx.txid);
+    const txids = block.txids ?? block.transactions.map(tx => tx.txid);
     const merkleResult = buildMerkleTree(txids);
     
     steps.push({
@@ -426,8 +427,9 @@ export function validateBlock(block: BlockData): ValidationStep[] {
     // ═══════════════════════════════════════════════════════════════
     
     // Step 4.1: No duplicate TXIDs
-    const uniqueTxids = new Set(block.transactions.map(tx => tx.txid));
-    const noDuplicates = uniqueTxids.size === block.transactions.length;
+    const blockTxids = block.txids ?? block.transactions.map(tx => tx.txid);
+    const uniqueTxids = new Set(blockTxids);
+    const noDuplicates = uniqueTxids.size === blockTxids.length;
     
     steps.push({
         id: '4.1',
@@ -436,12 +438,12 @@ export function validateBlock(block: BlockData): ValidationStep[] {
         description: 'All transaction IDs must be unique within the block',
         rule: 'Block cannot contain two transactions with the same TXID',
         check: noDuplicates 
-            ? `All ${block.transactions.length} TXIDs are unique`
+            ? `All ${blockTxids.length} TXIDs are unique`
             : 'DUPLICATE TXID FOUND!',
         explanation: 'BIP30 requires unique TXIDs to prevent confusion about which transaction is being spent. The TXID is SHA256d of the transaction data.',
         status: noDuplicates ? 'pass' : 'fail',
         details: {
-            totalTx: block.transactions.length,
+            totalTx: blockTxids.length,
             uniqueTx: uniqueTxids.size
         }
     });
@@ -453,11 +455,11 @@ export function validateBlock(block: BlockData): ValidationStep[] {
         name: 'Input Validation',
         description: 'All inputs must reference existing, unspent outputs',
         rule: 'Each input must point to a valid UTXO that hasn\'t been spent',
-        check: `Validated ${block.transactions.length - 1} non-coinbase transactions`,
+        check: "Full input validation requires the UTXO set",
         explanation: 'This is the fundamental "double spend" prevention. If two transactions try to spend the same UTXO, only one can be valid. Full nodes track the entire UTXO set.',
-        status: 'pass',
+        status: 'info',
         details: {
-            nonCoinbaseTx: block.transactions.length - 1
+            nonCoinbaseTx: Math.max(0, blockTxids.length - 1)
         }
     });
     

@@ -7,7 +7,6 @@ import Link from 'next/link';
 import Header from '../../../../components/Header';
 import Card from '../../../../components/Card';
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 
 // Minimal type representing the summary of a block for comparison
 interface BlockSummary {
@@ -63,22 +62,16 @@ function BlockCompareContent() {
         setError('');
 
         try {
-            // First try mempool.space API as a reliable fallback for comparing basic metrics
-            // We use the public API here broadly to ensure we get comparable stats quickly
-            let hash = query.trim();
-
-            // If it's a short number, assume it's a height
-            if (/^\d{1,7}$/.test(hash)) {
-                const hRes = await fetch(`https://mempool.space/api/block-height/${hash}`);
-                if (!hRes.ok) throw new Error("Block height not found");
-                hash = await hRes.text();
-            }
-
-            const res = await fetch(`https://mempool.space/api/block/${hash}`);
-            if (!res.ok) throw new Error("Block not found");
-            const data = await res.json();
-
-            setBlock(data as BlockSummary);
+            const res = await fetch(`/api/block/${encodeURIComponent(query.trim())}`);
+            if (!res.ok) throw new Error("Block data unavailable");
+            const block = await res.json();
+            setBlock({
+                id: block.hash, height: block.height, timestamp: block.time, tx_count: block.txCount,
+                size: block.size, weight: block.weight, mediantime: block.mediantime, nonce: block.nonce,
+                bits: block.bits, extras: {
+                    reward: block.reward * 1e8, pool: { name: block.miner }, avgFee: block.averageFeeSats,
+                },
+            });
         } catch (err) {
             console.error(`Error fetching block ${slot}:`, err);
             setError((err as Error).message || "Failed to load block");

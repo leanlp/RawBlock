@@ -1,0 +1,409 @@
+{
+  "capturedAt": "2026-11-30T15:13:13.122930+00:00",
+  "evolution": {
+    "distribution": {
+      "legacy": 6.53,
+      "segwit": 60.76,
+      "taproot": 32.72
+    },
+    "fatFingers": [
+      {
+        "feeRate": "397.18",
+        "overpay": "56383",
+        "size": 142,
+        "txid": "954d0d8cf7d8f69ed5f03f4e45336b380f6bc6d7a8ade10fce4d55d8d6390757"
+      },
+      {
+        "feeRate": "264.55",
+        "overpay": "49977",
+        "size": 189,
+        "txid": "70cc453092a2197f8127c4299de4b4531b4958caae2c38f29af57b928c4e313f"
+      },
+      {
+        "feeRate": "100.22",
+        "overpay": "44646",
+        "size": 446,
+        "txid": "8d5913df54bf891795f5ab18406dbea62daf6572268295c8aac0f586120f0883"
+      },
+      {
+        "feeRate": "405.59",
+        "overpay": "44602",
+        "size": 110,
+        "txid": "b28ac9768e16ca5714e1833cf101004c614b0b7a3a31371db6384267a9c65558"
+      },
+      {
+        "feeRate": "241.88",
+        "overpay": "26594",
+        "size": 110,
+        "txid": "1756e5c77240ff3b14800bc5a2b668e5d4a3f66897de790d09cd2b8d06712775"
+      },
+      {
+        "feeRate": "150.00",
+        "overpay": "25629",
+        "size": 171,
+        "txid": "d50894bbfd7e1bb35457e6eb57d0c7630cef45e753e5bca76eee7c2bb4499b88"
+      },
+      {
+        "feeRate": "205.88",
+        "overpay": "22840",
+        "size": 111,
+        "txid": "77b10c20f0d32837f22d233dd7da73bc895a0096bb503097638c419905e10be6"
+      },
+      {
+        "feeRate": "89.67",
+        "overpay": "16924",
+        "size": 189,
+        "txid": "77dd3700be10fe4d6848485f9ff79080e5ec8eee2bdd004c075fa284b1a47c8b"
+      },
+      {
+        "feeRate": "76.69",
+        "overpay": "16921",
+        "size": 221,
+        "txid": "303d81b1d9c1ab793a85c78957c94c82f90fbc767a7bc87ac071c3a54b8e0eb1"
+      },
+      {
+        "feeRate": "110.71",
+        "overpay": "16920",
+        "size": 153,
+        "txid": "148e0055b699b369fa4c286f65f9e0c04e48df78e8473ecf671958aafb527327"
+      },
+      {
+        "feeRate": "89.12",
+        "overpay": "16909",
+        "size": 190,
+        "txid": "36e3deefd71c9e8bfd2af70d226f2f2cf3606c0dfa989d56c504a17e37a16a9c"
+      },
+      {
+        "feeRate": "76.61",
+        "overpay": "16903",
+        "size": 221,
+        "txid": "c753a734accf67d74b39debd80ed32b39477c13bb770434cbd886cf9a5493492"
+      }
+    ],
+    "wastedSpace": 2.61
+  },
+  "graffiti": [
+    {
+      "txid": "a7bdc177f32f9e15b986e6a08e76b569fd724a70f39f4244ffe7800e4c2e7f46",
+      "text": "F2Pool",
+      "time": 1796050235000
+    },
+    {
+      "txid": "7c248d902fd15e25d4bf4e0bb03d12853b8d9af04cfd1a4149d01e40db85461e",
+      "text": "ViaBTC",
+      "time": 1796049830000
+    },
+    {
+      "txid": "4835245d167077b57ae8344db68bb432004f7c763876cc3393ae6315637e1941",
+      "text": "Foundry USA Pool #dropgold",
+      "time": 1796048992000
+    },
+    {
+      "txid": "deb3b556e63fe4067c5a13394ed7e9558dce6d53071971b6ce47da7776195da3",
+      "text": "Mined by AntPool Tmm2fY<b\\)O=+66&",
+      "time": 1796048068000
+    },
+    {
+      "txid": "659b02fd74ddfde7bfafa18c66786ac01e13abac129612bd9ef72cc4aa741358",
+      "text": "ViaBTC",
+      "time": 1796046941000
+    },
+    {
+      "txid": "189da94eb4139134fa1f6815e73ffc34658d74f39ad5d37c4868269e67e7308c",
+      "text": "6`f+ul",
+      "time": 1796045288000
+    },
+    {
+      "txid": "85c54f97277aff9f3ce582613ca5707376a0e8b0bb4ff52cd171390cbf4068b8",
+      "text": "< OCEAN.XYZ >SoVFnY",
+      "time": 1796045168000
+    },
+    {
+      "txid": "58939dd01acd74c94c38ad56fe64e44346ba92d54890056d6ed1aba7a7b45d32",
+      "text": "519",
+      "time": 1796044506000
+    },
+    {
+      "txid": "97a42ebef1cc11fe5bb2ff8160a0059f77f8acf395f5dc6cdb63238a590d74e5",
+      "text": "Mined by AntPool960MfTmmkx*GTl&)Tu_[%HQ",
+      "time": 1796043729000
+    },
+    {
+      "txid": "d952db59ad623f0ebe16c1096db9a7bc8ab17e39ebbb6bd753f0e8a8cd0f5643",
+      "text": "hsk| MARA Made in USA |v05+Frd",
+      "time": 1796043650000
+    },
+    {
+      "txid": "118ff7a802adf2d00c8b29c2828f4c9a30187be44d880110c39a3aa5b006dd94",
+      "text": "Mined by AntPool <G_ymm #*A5X?n*V@QN^",
+      "time": 1796042492000
+    },
+    {
+      "txid": "f4ec7a1a3fda63ada31f34b7fa804f1f75e039c427d3fc076e7efc975828ed16",
+      "text": "Mined by SecPoolv^mmU.]A$r_}Qn|~b(nJ]W",
+      "time": 1796042411000
+    },
+    {
+      "txid": "7ac05b278347aefbd90c37fab984191d74955a682b67382aab9cdd7c169dcb79",
+      "text": "F2Pool",
+      "time": 1796041458000
+    },
+    {
+      "txid": "42b1af44c599590b96ad72029b143463e6136d8b04ba8ad0059b9a8244cc3e8c",
+      "text": "Foundry USA Pool #dropgold",
+      "time": 1796041412000
+    },
+    {
+      "txid": "a847f69c37aec7d647e2ee4b06d076760ebca30acce183a9944d4a245a74aece",
+      "text": "519",
+      "time": 1796040467000
+    },
+    {
+      "txid": "725c306e5d9481624a55c08b52a07541e8c64d05a3f7a390ce23301568f0675e",
+      "text": "Foundry USA Pool #dropgold",
+      "time": 1796040178000
+    },
+    {
+      "txid": "aec47fbab59604146f92f8ccea48fa67c0a64d90928ec519878cbdc09988d626",
+      "text": "F2Pool",
+      "time": 1796039593000
+    },
+    {
+      "txid": "91206a5c46c7273c70e670e66d63c7f6fc1979e222e76c489797d887bc2ce9d9",
+      "text": "ViaBTC",
+      "time": 1796038762000
+    },
+    {
+      "txid": "eee990feff7f1b4d26ce76fe7f8db82143d7e8d85d76568cd0edc0bef86aa4fa",
+      "text": "Foundry USA Pool #dropgold",
+      "time": 1796038738000
+    },
+    {
+      "txid": "3afebdb576ae787ac134e03927d2508b752d1037c6179ee97a500b2564bf369b",
+      "text": "Mined by AntPool965>?D)mmQbjr7w.Wh=Hdko",
+      "time": 1796037910000
+    },
+    {
+      "txid": "a25c342d886f9bcc4e6442128f116f4965a1f07118dfbf72e02b22e3f4e1b7ff",
+      "text": "Mined by AntPool > pmm19H@<V_U`TTI",
+      "time": 1796036897000
+    },
+    {
+      "txid": "502b251fa5dfff4a49f1a16485ea2f9d613ad9a95e0923e2520a296bf9c72dd1",
+      "text": "Mined by SecPoolvj4Lmm>+se!GFK}eSIj=EVs/",
+      "time": 1796035248000
+    },
+    {
+      "txid": "a668e964a4a787979535bbadce055d1e7acecdaaca5c970508f5730ad4c908bb",
+      "text": "Mined by AntPool90123mm\\HX=KV6Wi",
+      "time": 1796035036000
+    },
+    {
+      "txid": "8921ea0b0318b95e9d1921c07f64175228544a05f931ae1055df92628781a1e4",
+      "text": "< OCEAN.XYZ >NiceHash\"ETI[c,",
+      "time": 1796035018000
+    },
+    {
+      "txid": "62946e4d490a20813c1256714467ba00b6abac30a84de1576d31f3db5c91e8e8",
+      "text": "Foundry USA Pool #dropgold",
+      "time": 1796034802000
+    },
+    {
+      "txid": "489c530034ccf45ba4df6d2df997a70556607609c5d347b629e4b1953ab092f2",
+      "text": "F2Pool",
+      "time": 1796034643000
+    },
+    {
+      "txid": "7cd2094a2445441426be2b09523ab7e71af01128205faa897867d757a9784c9d",
+      "text": "3mmO6L)",
+      "time": 1796034393000
+    },
+    {
+      "txid": "77590f72e3ee6b1b682a75565c0bba5ff021a0ffd187e7dba8c0090f11cb7476",
+      "text": "519",
+      "time": 1796033311000
+    },
+    {
+      "txid": "941206a803b1608f65564fe1052aafffb72e81ccf5bd59b3da38f076763c6017",
+      "text": "Foundry USA Pool #dropgold",
+      "time": 1796031377000
+    },
+    {
+      "txid": "53177a2dabe0a7746f15880c9f7380b3ac4db9c8c82ca06023f48e7269734d02",
+      "text": "@k| MARA Made in USA |v05i'",
+      "time": 1796030767000
+    },
+    {
+      "txid": "ac7fffa0aa8e2111e88d9cba57e1bcfa973fcc7f4e660a542b20f50f1fe1ef5a",
+      "text": "Foundry USA Pool #dropgold",
+      "time": 1796029844000
+    },
+    {
+      "txid": "e7dafa172f64a8d4f59a117256fed73d971b1233b7e24044cef893ecc6a0a7c4",
+      "text": "@02\\G}Aq}",
+      "time": 1796029752000
+    },
+    {
+      "txid": "a72b78eb9bff051ffd60d89876831c49f4140f79347a5d7ff102f46ece5e4d16",
+      "text": "Mined by AntPool4mmOz&<}='Ey-@TX#z",
+      "time": 1796028917000
+    },
+    {
+      "txid": "68099f682a743799d7085139c6c6fcb8001a496d5fdf89180eadb6af0858b476",
+      "text": ";9k| MARA Made in USA |v05S]1",
+      "time": 1796028735000
+    },
+    {
+      "txid": "db1deca7e29ac999a1a2a282b99b6d56a50ff9540ffe4475600b90b794e9a394",
+      "text": "4< OCEAN.XYZ >FAR Bermuda | farbermuda.com | PIR-01C>XzS",
+      "time": 1796027990000
+    },
+    {
+      "txid": "3b3bbf9ccadb96a683ba2fec25235ff3044ebf7915b974f72cace3bb65bcebc6",
+      "text": "F2Pool",
+      "time": 1796026815000
+    }
+  ],
+  "richList": [
+    {
+      "rank": 1,
+      "address": "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo",
+      "balance": 248597.59296264,
+      "utxoCount": 5115,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 2,
+      "address": "bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97",
+      "balance": 157010.08335603,
+      "utxoCount": 64,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 3,
+      "address": "bc1ql49ydapnjafl5t2cp9zqpjwe6pdgmxy98859v2",
+      "balance": 140849.98556493,
+      "utxoCount": 63,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 4,
+      "address": "3M219KR5vEneNb47ewrPfWyb5jQ2DjxRP6",
+      "balance": 135321.47642059,
+      "utxoCount": 138,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 5,
+      "address": "bc1qjasf9z3h7w3jspkhtgatgpyvvzgpa2wwd2lr0eh5tx44reyn2k7sfc27a4",
+      "balance": 96932.40697348,
+      "utxoCount": 8,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 6,
+      "address": "bc1qazcm763858nkj2dj986etajv6wquslv8uxwczt",
+      "balance": 94643.48826145,
+      "utxoCount": 185,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 7,
+      "address": "bc1qd4ysezhmypwty5dnw7c8nqy5h5nxg0xqsvaefd0qn5kq32vwnwqqgv4rzr",
+      "balance": 91850.11562215,
+      "utxoCount": 9,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 8,
+      "address": "1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF",
+      "balance": 79957.26873107,
+      "utxoCount": 699,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 9,
+      "address": "bc1q8yj0herd4r4yxszw3nkfvt53433thk0f5qst4g",
+      "balance": 78317.03670089,
+      "utxoCount": 110,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 10,
+      "address": "1Ay8vMC7R1UbyCCZRVULMV7iQpHSAbguJP",
+      "balance": 75699.24727647,
+      "utxoCount": 2457,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 11,
+      "address": "bc1qa5wkgaew2dkv56kfvj49j0av5nml45x9ek9hz6",
+      "balance": 69370.18465712,
+      "utxoCount": 200,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 12,
+      "address": "3LYJfcfHPXYJreMsASk2jkn69LWEYKzexb",
+      "balance": 68200.0061435,
+      "utxoCount": 116,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 13,
+      "address": "bc1q0ymzksy046tv4z88ts5nmu7s574umnwmdev3rt",
+      "balance": 64657.50683669,
+      "utxoCount": 55,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 14,
+      "address": "3MgEAFWu1HKSnZ5ZsC8qf61ZW18xrP5pgd",
+      "balance": 55804.670823,
+      "utxoCount": 301,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 15,
+      "address": "1LdRcdxfbSnmCYYNdeYpUnztiYzVfBEQeC",
+      "balance": 53880.06668624,
+      "utxoCount": 268,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 16,
+      "address": "1AC4fMwgY8j9onSbXEWeH6Zan8QGMSdmtA",
+      "balance": 51830.40196298,
+      "utxoCount": 172,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 17,
+      "address": "1LruNZjwamWJXThX2Y8C2d47QqhAkkc5os",
+      "balance": 44000.08814994,
+      "utxoCount": 127,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 18,
+      "address": "bc1q4j7fcl8zx5yl56j00nkqez9zf3f6ggqchwzzcs5hjxwqhsgxvavq3qfgpr",
+      "balance": 42381.7668102,
+      "utxoCount": 135,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 19,
+      "address": "bc1qws342rlkhszh58rtn35zrw7w076puz83gkcufy",
+      "balance": 39802.00018642,
+      "utxoCount": 2,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    },
+    {
+      "rank": 20,
+      "address": "bc1qa2eu6p5rl9255e3xz7fcgm6snn4wl5kdfh7zpt05qp5fad9dmsys0qjg0e",
+      "balance": 38194.36829111,
+      "utxoCount": 52,
+      "fetchedAt": "2026-11-03T13:07:10Z"
+    }
+  ]
+}

@@ -33,7 +33,6 @@ const NAV_ITEMS: NavSection[] = [
         categoryKey: "explorer",
         items: [
             { nameKey: "mempool", path: "/explorer/mempool", icon: "🌊" },
-            { nameKey: "network", path: "/explorer/network", icon: "🌍" },
             { nameKey: "blocks", path: "/explorer/blocks", icon: "📦" },
             { nameKey: "decoder", path: "/explorer/decoder", icon: "🔍" },
             { nameKey: "richList", path: "/explorer/rich-list", icon: "🐳" },
@@ -74,7 +73,6 @@ const NAV_ITEMS: NavSection[] = [
     {
         categoryKey: "knowledge",
         items: [
-            { nameKey: "nodeTerminal", path: "/explorer/rpc", icon: "💻" },
             { nameKey: "operations", path: "/ops", icon: "🛡️" },
             { nameKey: "about", path: "/about", icon: "ℹ️" },
             { nameKey: "academy", path: "/academy", icon: "🎓" },

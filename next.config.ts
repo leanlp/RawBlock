@@ -1,20 +1,7 @@
 import type { NextConfig } from "next";
 import { posthogRewrites } from "./config/posthog";
 
-const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim() ?? "";
-const configuredConnectSrc = (() => {
-  if (!configuredApiUrl) return [];
-  try {
-    const parsed = new URL(configuredApiUrl);
-    const wsProtocol = parsed.protocol === "https:" ? "wss:" : "ws:";
-    return [`${parsed.protocol}//${parsed.host}`, `${wsProtocol}//${parsed.host}`];
-  } catch {
-    return [];
-  }
-})();
-const connectSrc = ["'self'", "https:", "wss:", ...configuredConnectSrc]
-  .filter((value, index, values) => values.indexOf(value) === index)
-  .join(" ");
+const connectSrc = "'self' https: wss://mempool.space";
 
 const isSecureDeployment = process.env.VERCEL === "1";
 const trustedScriptHosts =
@@ -42,10 +29,32 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   async rewrites() {
     const analyticsRewrites = await posthogRewrites();
-    return analyticsRewrites;
+    const compatibilityRewrites = [
+      { source: "/health", destination: "/api/health" },
+      { source: "/ws", destination: "/api/ws" },
+    ];
+    return Array.isArray(analyticsRewrites)
+      ? [...analyticsRewrites, ...compatibilityRewrites]
+      : { ...analyticsRewrites, afterFiles: [...analyticsRewrites.afterFiles ?? [], ...compatibilityRewrites] };
   },
   async headers() {
+    const legacyHost = { type: "host" as const, value: "apigoland\\.rawblock\\.net" };
+    const legacyCors = ["/api/:path*", "/health", "/ws"].flatMap(source => [
+      { source, has: [legacyHost], headers: [{ key: "Vary", value: "Origin" }] },
+      {
+        source,
+        has: [legacyHost, { type: "header" as const, key: "origin", value: "(?<origin>https://(?:www\\.)?rawblock\\.net)" }],
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: ":origin" },
+          { key: "Access-Control-Allow-Methods", value: "GET, HEAD, POST, OPTIONS" },
+          { key: "Access-Control-Allow-Headers", value: "Content-Type, Authorization, X-Requested-With, X-API-Key, X-Request-ID" },
+          { key: "Access-Control-Expose-Headers", value: "X-RawBlock-Data-Source, X-RawBlock-Provider, X-RawBlock-Updated-At" },
+          { key: "Access-Control-Max-Age", value: "600" },
+        ],
+      },
+    ]);
     return [
+      ...legacyCors,
       {
         source: "/:path*",
         headers: [

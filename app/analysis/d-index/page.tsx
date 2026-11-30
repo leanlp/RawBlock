@@ -60,7 +60,7 @@ export default function DIndexPage() {
                         <h1 className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-500">
                             {t.dIndex.title} 🌍
                         </h1>
-                        <p className="mt-2 text-slate-400 text-sm">{t.dIndex.subtitle}</p>
+                        <p className="mt-2 text-slate-400 text-sm">{t.dIndex.subtitle} · {t.migration.demo}</p>
                     </div>
                 </div>
 

@@ -25,6 +25,8 @@ function createScenarioResult(definition, status, extra = {}) {
   };
 }
 
+const PAUSED_EXPLORER_LINKS = 'a[href="/explorer/network"], a[href="/explorer/rpc"], a[href="/explorer/api"]';
+
 function bodyHasAny(text, candidates) {
   return candidates.some((candidate) => text.includes(candidate));
 }
@@ -119,6 +121,30 @@ async function runScenario(browser, definition, outDir) {
         return pass();
       }
 
+      case "desktop-navigation-available-tools": {
+        await gotoScenario(page, "/", definition.locale);
+        const vitalsAction = page.getByRole("link", { name: /open vitals/i });
+        await vitalsAction.waitFor({ state: "visible" });
+        if (await page.locator(PAUSED_EXPLORER_LINKS).count()) throw new Error("A paused tool is linked from the home page.");
+        await vitalsAction.click();
+        await page.waitForURL((url) => url.pathname === "/explorer/vitals");
+        await gotoScenario(page, "/about", definition.locale);
+        if (await page.locator(PAUSED_EXPLORER_LINKS).count()) throw new Error("A paused tool is linked from About.");
+        return pass();
+      }
+
+      case "mobile-navigation-available-tools": {
+        await gotoScenario(page, "/", definition.locale);
+        await page.getByRole("button", { name: "Menú", exact: true }).click();
+        const drawer = page.locator("aside:visible");
+        const vitalsLink = drawer.locator('a[href="/explorer/vitals"]');
+        await vitalsLink.waitFor({ state: "visible" });
+        if (await drawer.locator(PAUSED_EXPLORER_LINKS).count()) throw new Error("A paused tool is linked from the mobile menu.");
+        await vitalsLink.click();
+        await page.waitForURL((url) => url.pathname === "/explorer/vitals");
+        return pass();
+      }
+
       case "decoder-sample-decode": {
         await gotoScenario(page, "/explorer/decoder", definition.locale);
         const sampleButton = page.getByRole("button", { name: /genesis|segwit/i }).first();
@@ -137,24 +163,13 @@ async function runScenario(browser, definition, outDir) {
         return pass();
       }
 
-      case "network-primary-view": {
+      case "network-paused-links-to-vitals": {
         await gotoScenario(page, "/explorer/network", definition.locale);
-        const mapToggle = page.getByRole("button", { name: /^map$/i });
-        const listToggle = page.getByRole("button", { name: /^list$/i });
-        const toggleCount = (await mapToggle.count()) + (await listToggle.count());
-        if (toggleCount >= 2) {
-          await mapToggle.first().click();
-          await listToggle.first().click();
-          note("Toggled both network presentation modes.");
-        } else {
-          note("Current network page exposes a live map + table without a dedicated Map/List toggle.");
-        }
-
-        await Promise.any([
-          page.locator("#network-map-export-target").waitFor({ state: "visible", timeout: 30_000 }),
-          page.getByText(/Active Connections/i).waitFor({ state: "visible", timeout: 30_000 }),
-        ]);
-        note("Verified the network explorer renders its main telemetry surface.");
+        await page.getByText(/local peer map is paused/i).waitFor({ state: "visible" });
+        await page.getByRole("link", { name: /protocol vitals/i }).click();
+        await page.waitForURL((url) => url.pathname === "/explorer/vitals");
+        await page.getByRole("heading", { name: /protocol vitals/i }).waitFor({ state: "visible" });
+        note("The paused node map explains the change and opens the provider-backed Vitals page.");
         return pass();
       }
 
@@ -171,26 +186,23 @@ async function runScenario(browser, definition, outDir) {
           null,
           { timeout: 10_000 },
         );
-        await Promise.any([
-          page.getByText(/Block A/i).waitFor({ state: "visible", timeout: 45_000 }),
-          page.getByText(/Metric/i).waitFor({ state: "visible", timeout: 45_000 }),
+        await Promise.all([
+          page.getByText("#840000", { exact: true }).waitFor({ state: "visible", timeout: 45_000 }),
+          page.getByText("#840001", { exact: true }).waitFor({ state: "visible", timeout: 45_000 }),
         ]);
-        note("Submitted the block compare form and observed comparison output.");
+        const hashLinks = page.locator('a[href^="/explorer/block/"]');
+        if (await hashLinks.count() !== 2) throw new Error("Expected both compared block hashes to link to details.");
+        note("Compared two blocks by height and found both block detail links.");
         return pass();
       }
 
-      case "rpc-safe-command": {
+      case "rpc-paused-links-to-decoder": {
         await gotoScenario(page, "/explorer/rpc", definition.locale);
-        await page.getByRole("button", { name: /getblockcount/i }).click();
-        await page.getByRole("button", { name: /exec/i }).click();
-        await page.waitForFunction(() => {
-          const terminalOutput = [...document.querySelectorAll("pre")]
-            .map((node) => node.textContent?.trim() ?? "")
-            .filter(Boolean);
-          const latest = terminalOutput.at(-1) ?? "";
-          return /^\d+$/.test(latest);
-        }, null, { timeout: 30_000 });
-        note("Executed getblockcount through the safe RPC web console.");
+        await page.getByText(/live Bitcoin Core RPC is paused/i).waitFor({ state: "visible" });
+        await page.getByRole("link", { name: /transaction decoder/i }).click();
+        await page.waitForURL((url) => url.pathname === "/explorer/decoder");
+        await page.getByRole("heading", { name: /^Transaction Decoder$/i }).waitFor({ state: "visible" });
+        note("The paused RPC page directs users to the working Decoder.");
         return pass();
       }
 
@@ -331,7 +343,8 @@ async function runScenario(browser, definition, outDir) {
             () =>
               document.body.innerText.includes("No Blocks Found") ||
               document.body.innerText.includes("The node hasn't returned any blocks yet.") ||
-              document.body.innerText.includes("Unable to load blocks"),
+              document.body.innerText.includes("Unable to load blocks") ||
+              document.body.innerText.includes("Block feed is temporarily unavailable"),
             null,
             { timeout: 45_000 },
           ),
@@ -344,6 +357,7 @@ async function runScenario(browser, definition, outDir) {
               "No Blocks Found",
               "The node hasn't returned any blocks yet.",
               "Unable to load blocks",
+              "Block feed is temporarily unavailable",
             ])
           ) {
             return skip("No block rows were available; the page stayed in an explicit degraded state.");

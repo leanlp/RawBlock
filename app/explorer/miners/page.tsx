@@ -45,30 +45,6 @@ const COLORS = [
   "#a4de6c",
   "#d0ed57",
 ];
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
-const MEMPOOL_BLOCKS_URL = "https://mempool.space/api/v1/blocks";
-
-interface MempoolBlockInfo {
-  id: string;
-  height: number;
-  timestamp: number;
-  extras?: {
-    pool?: {
-      name?: string;
-    };
-  };
-}
-
-function buildDistribution(blocks: BlockInfo[]): Distribution[] {
-  const counts = new Map<string, number>();
-  for (const block of blocks) {
-    counts.set(block.miner, (counts.get(block.miner) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
-}
-
 export default function MinersPage() {
   const router = useRouter();
   const [data, setData] = useState<MinerData | null>(null);
@@ -84,52 +60,15 @@ export default function MinersPage() {
       setModeNotice(null);
     }
 
-    const fetchPrimary = async (): Promise<MinerData> => {
-      if (!API_URL) {
-        throw new Error("Live miner API unavailable");
-      }
-      const res = await fetch(`${API_URL}/api/miners`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return (await res.json()) as MinerData;
-    };
-
-    const fetchFallback = async (): Promise<MinerData> => {
-      const res = await fetch(MEMPOOL_BLOCKS_URL, { cache: "no-store" });
-      if (!res.ok) throw new Error(`Fallback HTTP ${res.status}`);
-      const mempoolBlocks = (await res.json()) as MempoolBlockInfo[];
-      const blocks: BlockInfo[] = mempoolBlocks.slice(0, 30).map((block) => ({
-        height: block.height,
-        hash: block.id,
-        time: block.timestamp,
-        miner: block.extras?.pool?.name || "Unknown",
-        coinbaseHex: "",
-      }));
-      return {
-        blocks,
-        distribution: buildDistribution(blocks),
-      };
-    };
-
-    fetchPrimary()
-      .catch((primaryErr) => {
-        console.warn(
-          "Live miner feed unavailable, using snapshot fallback:",
-          primaryErr,
-        );
-        setModeNotice(
-          "Demo mode: miner data loaded from public mempool snapshot.",
-        );
-        return fetchFallback();
+    fetch("/api/miners")
+      .then(async response => {
+        if (!response.ok) throw new Error("Miner data unavailable");
+        setModeNotice(response.headers.get("X-RawBlock-Provider"));
+        setData(await response.json() as MinerData);
+        setError(null);
       })
-      .then((resolvedData) => {
-        setData(resolvedData);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setError("Unable to load miner data from live or fallback sources.");
-        setLoading(false);
-      });
+      .catch(() => setError("Miner data is temporarily unavailable."))
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -159,7 +98,7 @@ export default function MinersPage() {
           />
           {!loading && !error && (
             <ProvenanceBadge
-              source={modeNotice ? 'Public API Fallback' : 'Live Node'}
+              source="Public API"
               timestamp={new Date().toISOString().split('T')[0]}
               className="self-start md:self-auto"
             />
@@ -204,7 +143,7 @@ export default function MinersPage() {
                 >
                   <div className="mb-6">
                     <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest">
-                      Hashrate Distribution ({t.blocks.entries}: {data.blocks?.length || 0})
+                      Pool Share in Recent Blocks ({t.blocks.entries}: {data.blocks?.length || 0})
                     </h3>
                   </div>
                   <div className="h-[300px] w-full flex-1">

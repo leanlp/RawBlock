@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Header from "../../../components/Header";
+import snapshots from "@/data/bitcoinSnapshots.json";
 import { useTranslation } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -14,17 +15,16 @@ interface GraffitiMsg {
     time: number;
 }
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 
 export default function GraffitiPage() {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     const [messages, setMessages] = useState<GraffitiMsg[]>([]);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const controller = new AbortController();
         // Fetch historical (from server memory)
-        fetch(`${API_BASE_URL}/api/graffiti-recent`, { signal: controller.signal, cache: "no-store" })
+        fetch(`/api/graffiti-recent`, { signal: controller.signal, cache: "no-store" })
             .then((res) => {
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return res.json();
@@ -47,36 +47,11 @@ export default function GraffitiPage() {
                 setMessages([]);
             });
 
-        let socket: WebSocket | null = null;
-        try {
-            const wsBase = API_BASE_URL.replace(/^http/i, "ws").replace(/\/$/, "");
-            socket = new WebSocket(`${wsBase}/ws`);
-            socket.onopen = () => { };
-            socket.onmessage = (event) => {
-                try {
-                    const data = JSON.parse(String(event.data ?? "{}")) as { type?: string; payload?: unknown };
-                    if (data?.type !== "graffiti:new") return;
-                    const msg = data.payload as GraffitiMsg;
-                    if (!msg?.txid || !msg?.text) return;
-                    setMessages((prev) => [msg, ...prev].slice(0, 100));
-                } catch {
-                    // Ignore malformed websocket payloads.
-                }
-            };
-            socket.onerror = () => { };
-            socket.onclose = () => { };
-        } catch {
-            // No websocket available: history-only mode.
-        }
-
-        return () => {
-            controller.abort();
-            socket?.close();
-        };
+        return () => controller.abort();
     }, []);
 
     const formatDate = (ts: number) => {
-        return new Date(ts).toLocaleTimeString();
+        return new Date(ts < 1e12 ? ts * 1000 : ts).toLocaleTimeString(locale);
     };
 
     return (
@@ -84,7 +59,10 @@ export default function GraffitiPage() {
             <div className="max-w-4xl mx-auto space-y-8 relative">
                 <div className="md:hidden">
                     <Header />
+
                 </div>
+
+                <p className="text-xs text-slate-400">{t.migration.archived} · <time dateTime={snapshots.capturedAt}>{new Date(snapshots.capturedAt).toLocaleDateString(locale)}</time></p>
 
                 {/* Custom Header for this "Hacker" mode */}
                 <div className="border-b border-green-900/50 pb-6 flex flex-wrap justify-between items-center gap-3">
@@ -121,7 +99,7 @@ export default function GraffitiPage() {
                     </AnimatePresence>
 
                     {messages.length === 0 && (
-                        <div className="h-full flex flex-col items-center justify-center text-green-900 animate-pulse">
+                        <div className="h-full flex flex-col items-center justify-center text-green-900">
                             <div className="text-4xl mb-4">Scanning...</div>
                             <div className="text-xs">Listening for OP_RETURN payloads on port 8333</div>
                         </div>

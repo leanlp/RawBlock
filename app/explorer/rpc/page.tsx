@@ -1,27 +1,19 @@
 "use client";
 
-import Header from "../../../components/Header";
-import RPCExplorer from "../../../components/rpc-explorer/RPCExplorer";
+import Link from "next/link";
+import Header from "@/components/Header";
 import { useTranslation } from "@/lib/i18n";
 
-export const dynamic = "force-dynamic";
-
 export default function RPCExplorerPage() {
-    const { t } = useTranslation();
-    return (
-        <div className="space-y-6">
-            <div className="md:hidden">
-                <Header />
-            </div>
-            <div className="pb-6 border-b border-slate-800">
-                <h1 className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-500">
-                    {t.rpc.title}
-                </h1>
-                <p className="mt-2 text-slate-400 text-sm">
-                    {t.rpc.subtitle}
-                </p>
-            </div>
-            <RPCExplorer />
-        </div>
-    );
+  const { t } = useTranslation();
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+      <Header />
+      <h1 className="text-3xl font-bold text-cyan-300">{t.rpc.title}</h1>
+      <p role="status" className="text-slate-400">{t.migration.rpcPaused}</p>
+      <Link className="inline-flex min-h-11 items-center text-cyan-300 underline" href="/explorer/decoder">
+        {t.decoder.txTitle}
+      </Link>
+    </div>
+  );
 }

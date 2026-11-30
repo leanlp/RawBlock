@@ -1,7 +1,7 @@
 # Raw Block
 
 Raw Block is a Bitcoin exploration and protocol-learning workspace that combines:
-- live explorer views (blocks, mempool, fees, miners, network, vitals, decoder)
+- live explorer views (blocks, mempool, fees, miners, vitals, decoder)
 - educational labs (Script, Taproot, Keys, Hashing, Consensus, Lightning, Scenarios)
 - analysis modules (UTXO, forensics, privacy, bridges, incidents, D-Index, graffiti)
 - research registries (vulnerabilities, attack models, assumptions, policy vs consensus)
@@ -18,7 +18,6 @@ Repository: https://github.com/leanlp/rawblock
 - Knowledge graph: https://www.rawblock.net/graph
 
 ## Explorer
-- Network: https://www.rawblock.net/explorer/network
 - Blocks ledger: https://www.rawblock.net/explorer/blocks
 - Transaction decoder: https://www.rawblock.net/explorer/decoder
 - Mempool feed: https://www.rawblock.net/explorer/mempool

@@ -6,29 +6,15 @@ import Card from "@/components/Card";
 import DonationBlock from "@/components/DonationBlock";
 import { useTranslation } from "@/lib/i18n";
 
-const API_GATEWAY_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-
 const CONTACTS = [
   { label: "X (Twitter)", href: "https://x.com/rawblocknet" },
   { label: "LinkedIn", href: "https://linkedin.com/company/rawblock" },
 ];
 
 const DATA_STACK = [
-  {
-    label: "Bitcoin Core (self-hosted full node)",
-    href: "https://bitcoincore.org/en/download/",
-    notesKey: "bitcoinCoreNotes",
-  },
-  {
-    label: "electrs (self-hosted indexer, rolling out)",
-    href: "https://github.com/romanz/electrs",
-    notesKey: "electrsNotes",
-  },
-  {
-    label: "Rawblock API (our node gateway)",
-    href: `${API_GATEWAY_BASE_URL}/api/network-stats`,
-    notesKey: "rawblockApiNotes",
-  },
+  { label: "mempool.space", href: "https://mempool.space/docs/api/rest" },
+  { label: "Blockstream Esplora", href: "https://github.com/Blockstream/esplora/blob/master/API.md" },
+  { label: "RawBlock API", href: "/api/network-stats" },
 ];
 
 export default function AboutPage() {

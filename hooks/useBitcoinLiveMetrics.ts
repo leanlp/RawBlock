@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getBitcoinLiveMetrics, type BitcoinLiveMetrics } from "@/lib/bitcoinData";
+import type { BitcoinLiveMetrics } from "@/lib/bitcoinData";
 
 type MetricsState = {
   loading: boolean;
@@ -20,7 +20,9 @@ export function useBitcoinLiveMetrics(pollIntervalMs = 30_000) {
     setState((prev) => ({ ...prev, loading: true, error: null }));
 
     try {
-      const metrics = await getBitcoinLiveMetrics();
+      const response = await fetch("/api/bitcoin/metrics");
+      if (!response.ok) throw new Error("Bitcoin metrics are temporarily unavailable");
+      const { metrics }: { metrics: BitcoinLiveMetrics } = await response.json();
       setState({ loading: false, error: null, metrics });
     } catch (error) {
       setState((prev) => ({

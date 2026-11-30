@@ -7,7 +7,6 @@ import Header from '../../../components/Header';
 import ProvenanceBadge from '../../../components/ProvenanceBadge';
 import { useTranslation } from "@/lib/i18n";
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 
 interface WhaleData {
     rank: number;
@@ -57,7 +56,7 @@ export default function RichListPage() {
             try {
                 setLoading(true);
                 setError(null);
-                const res = await fetch(`${API_URL}/api/rich-list`, { cache: 'no-store', signal: controller.signal });
+                const res = await fetch(`/api/rich-list`, { cache: 'no-store', signal: controller.signal });
                 if (!res.ok) {
                     throw new Error(`HTTP ${res.status}`);
                 }
