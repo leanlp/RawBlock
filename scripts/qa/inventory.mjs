@@ -44,8 +44,8 @@ export const SCENARIO_DEFINITIONS = [
     viewport: "desktop",
   },
   {
-    id: "network-primary-view",
-    title: "Network explorer exposes its primary map and peer surface",
+    id: "network-paused-links-to-vitals",
+    title: "Paused network map links to protocol vitals",
     locale: "en",
     viewport: "desktop",
   },
@@ -56,8 +56,8 @@ export const SCENARIO_DEFINITIONS = [
     viewport: "desktop",
   },
   {
-    id: "rpc-safe-command",
-    title: "RPC explorer runs a safe read-only command",
+    id: "rpc-paused-links-to-decoder",
+    title: "Paused node terminal links to the transaction decoder",
     locale: "en",
     viewport: "desktop",
   },

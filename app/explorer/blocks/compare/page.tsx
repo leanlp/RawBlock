@@ -68,7 +68,9 @@ function BlockCompareContent() {
             setBlock({
                 id: block.hash, height: block.height, timestamp: block.time, tx_count: block.txCount,
                 size: block.size, weight: block.weight, mediantime: block.mediantime, nonce: block.nonce,
-                bits: block.bits, extras: { reward: block.reward * 1e8, pool: { name: block.miner } },
+                bits: block.bits, extras: {
+                    reward: block.reward * 1e8, pool: { name: block.miner }, avgFee: block.averageFeeSats,
+                },
             });
         } catch (err) {
             console.error(`Error fetching block ${slot}:`, err);

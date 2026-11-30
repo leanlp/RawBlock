@@ -107,7 +107,7 @@ export async function readConfirmedFees() {
 type ChainBlock = {
   id: string; height: number; timestamp: number; mediantime: number; tx_count: number;
   version: number; bits: number; nonce: number; merkle_root: string; previousblockhash?: string;
-  size: number; weight: number; extras?: { pool?: { name?: string }; coinbaseRaw?: string };
+  size: number; weight: number; extras?: { pool?: { name?: string }; coinbaseRaw?: string; avgFee?: number };
 };
 
 type ChainTx = {
@@ -178,6 +178,7 @@ export async function readBlock(id: string) {
     version: block.version, bits: (block.bits >>> 0).toString(16).padStart(8, "0"), nonce: block.nonce,
     merkleroot: block.merkle_root, previousblockhash: block.previousblockhash,
     size: block.size, weight: block.weight, miner: block.extras?.pool?.name ?? "Unknown",
+    averageFeeSats: block.extras?.avgFee,
     txCount: block.tx_count, reward: coinbase.vout.reduce((sats, output) => sats + output.value, 0) / SATS_PER_BTC,
     txids: ids.value, transactions: firstPage.value.map(normalizeTx),
   } };

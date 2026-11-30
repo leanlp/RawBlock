@@ -227,7 +227,7 @@ const en = {
     feedStatus: "Feed Status",
     realTimeStream: "Real-time stream, auto-refresh every 15 seconds.",
     localBackend: "Local Backend",
-    blockWindow: "30-block window",
+    blockWindow: "{count}-block window",
     lastBlock: "Last block",
     latestHeight: "Latest Height",
     freshChainTip: "Fresh chain tip from feed",

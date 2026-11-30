@@ -229,7 +229,7 @@ const es: TranslationKeys = {
     feedStatus: "Estado del Feed",
     realTimeStream: "Stream en tiempo real, actualización automática cada 15 segundos.",
     localBackend: "Backend Local",
-    blockWindow: "Ventana de 30 bloques",
+    blockWindow: "Ventana de {count} bloques",
     lastBlock: "Último bloque",
     latestHeight: "Última Altura",
     freshChainTip: "Punta de cadena fresca del feed",

@@ -222,7 +222,7 @@ export default function BlocksIndexPage() {
                                         {provider ?? "—"}
                                     </span>
                                     <span className="rounded-full border border-slate-600 bg-slate-800/70 px-3 py-1 text-[11px] font-semibold text-slate-300">
-                                        {t.blocks.blockWindow}
+                                        {t.blocks.blockWindow.replace("{count}", String(orderedBlocks.length))}
                                     </span>
                                     {insights && (
                                         <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold text-cyan-200">
@@ -359,7 +359,7 @@ export default function BlocksIndexPage() {
                                             </td>
                                             <td
                                                 className="px-6 py-4 text-right font-mono text-slate-500 group-hover:text-slate-300"
-                                                title={`Node header time: ${new Date(block.time * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`}
+                                                title={`Block header time: ${new Date(block.time * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`}
                                             >
                                                 {new Date((timelineSecondsByHash[block.hash] ?? block.time) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                                             </td>
