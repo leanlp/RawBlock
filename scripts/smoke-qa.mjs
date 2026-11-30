@@ -25,6 +25,8 @@ function createScenarioResult(definition, status, extra = {}) {
   };
 }
 
+const PAUSED_EXPLORER_LINKS = 'a[href="/explorer/network"], a[href="/explorer/rpc"], a[href="/explorer/api"]';
+
 function bodyHasAny(text, candidates) {
   return candidates.some((candidate) => text.includes(candidate));
 }
@@ -116,6 +118,30 @@ async function runScenario(browser, definition, outDir) {
           throw new Error(`Expected rawblock-locale=es after toggle, received ${storedLocale}`);
         }
         note("Observed the home dashboard copy switch from English to Spanish.");
+        return pass();
+      }
+
+      case "desktop-navigation-available-tools": {
+        await gotoScenario(page, "/", definition.locale);
+        const vitalsAction = page.getByRole("link", { name: /open vitals/i });
+        await vitalsAction.waitFor({ state: "visible" });
+        if (await page.locator(PAUSED_EXPLORER_LINKS).count()) throw new Error("A paused tool is linked from the home page.");
+        await vitalsAction.click();
+        await page.waitForURL((url) => url.pathname === "/explorer/vitals");
+        await gotoScenario(page, "/about", definition.locale);
+        if (await page.locator(PAUSED_EXPLORER_LINKS).count()) throw new Error("A paused tool is linked from About.");
+        return pass();
+      }
+
+      case "mobile-navigation-available-tools": {
+        await gotoScenario(page, "/", definition.locale);
+        await page.getByRole("button", { name: "Menú", exact: true }).click();
+        const drawer = page.locator("aside:visible");
+        const vitalsLink = drawer.locator('a[href="/explorer/vitals"]');
+        await vitalsLink.waitFor({ state: "visible" });
+        if (await drawer.locator(PAUSED_EXPLORER_LINKS).count()) throw new Error("A paused tool is linked from the mobile menu.");
+        await vitalsLink.click();
+        await page.waitForURL((url) => url.pathname === "/explorer/vitals");
         return pass();
       }
 

@@ -174,7 +174,7 @@ export default function VitalsPage() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-start gap-3">
                   <InfoTooltip
-                    content="Each metric card includes provenance (Local Node / Electrs / Fallback), upstream provider, and timestamp so you can validate freshness and trust level at a glance."
+                    content="Each metric card shows its data source, provider, and observation time."
                     label="Vitals data sources"
                   />
                   <div className="space-y-1">

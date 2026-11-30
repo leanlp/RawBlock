@@ -94,11 +94,10 @@ const es: TranslationKeys = {
       subtitle: "Utilidades avanzadas para usuarios expertos",
     },
     features: {
-      networkMonitor: { title: "Monitor de Red", description: "Visualiza la topología P2P descentralizada." },
       blockExplorer: { title: "Explorador de Bloques", description: "Navega los últimos bloques y transacciones." },
       txDecoder: { title: "Decodificador de TX", description: "Analiza datos hex sin procesar y scripts witness." },
       richList: { title: "Lista de Ricos", description: "Analiza las direcciones más ricas de la blockchain." },
-      protocolVitals: { title: "Vitales del Protocolo", description: "Latido de la Red: Halving, Dificultad, Salud del Nodo." },
+      protocolVitals: { title: "Vitales del Protocolo", description: "Seguí la altura de bloque, el hashrate, las comisiones y el próximo halving." },
       scriptLab: { title: "Laboratorio Script", description: "Depurador Visual de Bitcoin Script (Stack, Alt-Stack, Opcodes)." },
       keyForge: { title: "La Forja de Claves", description: "Genera Entropía, Visualiza Curvas y Deriva Direcciones." },
       hashingFoundry: { title: "La Fundición de Hash", description: "Fuerza bruta SHA-256 para el Nonce Dorado." },
@@ -114,7 +113,7 @@ const es: TranslationKeys = {
       feeIntelligence: { title: "Inteligencia de Comisiones", description: "Estimación de comisiones en tiempo real y análisis de tendencias 24h." },
       minerForensics: { title: "Forense de Mineros", description: "Identifica pools de minería mediante análisis de firmas coinbase." },
       aboutTrust: { title: "Acerca de y Confianza", description: "Fuentes de datos, transparencia del operador y límites de uso responsable." },
-      nodeTerminal: { title: "Terminal del Nodo", description: "Interactúa con tu nodo Bitcoin Core local vía RPC." },
+      operations: { title: "Operaciones", description: "Consultá el estado de los servicios que proveen datos de Bitcoin." },
     },
     primaryActions: {
       exploreBlocks: {
@@ -127,10 +126,10 @@ const es: TranslationKeys = {
         description: "Sigue el flujo del dinero con nuestro banco de análisis forense.",
         action: "Abrir forense",
       },
-      networkMonitor: {
-        title: "Monitor de Red",
-        description: "Rastrea la topología de pares y distribución de nodos en tiempo real.",
-        action: "Abrir red",
+      protocolVitals: {
+        title: "Vitales del Protocolo",
+        description: "Seguí la altura de bloque, el hashrate y las comisiones con datos de proveedores públicos.",
+        action: "Abrir vitales",
       },
     },
     guidedLearning: {
@@ -514,8 +513,8 @@ const es: TranslationKeys = {
 
   vitals: {
     title: "Vitales del Protocolo",
-    subtitle: "Parámetros de consenso centrales e indicadores de salud de la cadena desde tu nodo.",
-    connectingVitals: "Conectando a vitales del nodo...",
+    subtitle: "Métricas de la cadena de Bitcoin y comisiones de proveedores públicos.",
+    connectingVitals: "Cargando vitales del protocolo...",
   },
 
   rpc: {
@@ -903,7 +902,7 @@ const es: TranslationKeys = {
       summary: "Entiende las reglas de validación, la aceptación de bloques y por qué los nodos convergen en una cadena.",
       modules: [
         { label: "Depurador de Consenso", href: "/lab/consensus" },
-        { label: "Terminal del Nodo", href: "/explorer/rpc" },
+        { label: "Explorador de Bloques", href: "/explorer/blocks" },
       ] as const,
     },
     {

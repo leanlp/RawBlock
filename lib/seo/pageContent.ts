@@ -101,7 +101,7 @@ const EN: Record<SeoPageKey, SeoPageContent> = {
       {
         question: "Why does mempool size differ between nodes?",
         answer:
-          "Each full node maintains its own mempool subject to relay policy, feerate filters, and eviction rules. Raw Block shows a node-backed view with source labels.",
+          "Each full node maintains its own mempool subject to relay policy, feerate filters, and eviction rules. Raw Block shows the mempool.space feed with source labels.",
       },
       {
         question: "How often is mempool data refreshed?",
@@ -172,7 +172,7 @@ const EN: Record<SeoPageKey, SeoPageContent> = {
       {
         question: "Where does block and mempool data originate?",
         answer:
-          "From the Raw Block node gateway (Bitcoin Core + electrs rollout). Selected views may temporarily use public telemetry APIs during indexer maintenance.",
+          "Block and mempool data come from mempool.space. Compatible queries can use Blockstream when the primary provider is unavailable.",
       },
       {
         question: "Is wallet or key material ever uploaded?",
@@ -181,7 +181,7 @@ const EN: Record<SeoPageKey, SeoPageContent> = {
       },
     ],
     relatedLinks: [
-      { href: "/explorer/network", label: "Network Monitor" },
+      { href: "/explorer/vitals", label: "Protocol Vitals" },
       { href: "/research", label: "Research Registries" },
       { href: "/blog", label: "Product updates" },
       { href: "https://github.com/leanlp/rawblock", label: "GitHub repository" },

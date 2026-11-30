@@ -46,7 +46,6 @@ const categoriesDef: Record<string, CategoryDef> = {
         titleKey: "explore",
         subtitleKey: "explore",
         features: [
-            { titleKey: "networkMonitor", href: "/explorer/network", color: "from-emerald-400 to-teal-500", icon: "🌍" },
             { titleKey: "blockExplorer", href: "/explorer/blocks", color: "from-slate-600 to-slate-500", icon: "📦" },
             { titleKey: "txDecoder", href: "/explorer/decoder", color: "from-purple-400 to-indigo-500", icon: "🔍" },
             { titleKey: "richList", href: "/explorer/rich-list", color: "from-amber-400 to-orange-500", icon: "🐳" },
@@ -90,7 +89,7 @@ const categoriesDef: Record<string, CategoryDef> = {
         subtitleKey: "tools",
         features: [
             { titleKey: "aboutTrust", href: "/about", color: "from-cyan-500 to-blue-600", icon: "ℹ️" },
-            { titleKey: "nodeTerminal", href: "/explorer/rpc", color: "from-slate-700 to-slate-500", icon: "💻" },
+            { titleKey: "operations", href: "/ops", color: "from-slate-700 to-slate-500", icon: "🛡️" },
         ]
     }
 };
@@ -428,11 +427,11 @@ export default function DashboardHome({ heroMetrics }: { heroMetrics: HeroCoreMe
                         color="purple"
                     />
                     <PrimaryActionCard
-                        href="/explorer/network"
-                        icon="🌍"
-                        title={t.dashboard.primaryActions.networkMonitor.title}
-                        description={t.dashboard.primaryActions.networkMonitor.description}
-                        actionText={t.dashboard.primaryActions.networkMonitor.action}
+                        href="/explorer/vitals"
+                        icon="🩺"
+                        title={t.dashboard.primaryActions.protocolVitals.title}
+                        description={t.dashboard.primaryActions.protocolVitals.description}
+                        actionText={t.dashboard.primaryActions.protocolVitals.action}
                         color="blue"
                     />
                 </div>

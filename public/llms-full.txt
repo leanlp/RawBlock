@@ -7,7 +7,7 @@ Raw Block is a Bitcoin explorer, protocol education workspace, and research port
 - interactive educational labs
 - structured research registries
 
-It is designed to make data provenance explicit and to distinguish local-hosted infrastructure data from fallbacks where possible.
+It is designed to make data provenance explicit and to identify public providers and dated snapshots.
 
 Primary website: https://www.rawblock.net
 Repository: https://github.com/leanlp/rawblock
@@ -16,14 +16,12 @@ Repository: https://github.com/leanlp/rawblock
 
 ### Explorer
 - https://www.rawblock.net/explorer/mempool
-- https://www.rawblock.net/explorer/network
 - https://www.rawblock.net/explorer/blocks
 - https://www.rawblock.net/explorer/decoder
 - https://www.rawblock.net/explorer/rich-list
 - https://www.rawblock.net/explorer/fees
 - https://www.rawblock.net/explorer/miners
 - https://www.rawblock.net/explorer/vitals
-- https://www.rawblock.net/explorer/rpc
 
 ### Labs / Learning
 - https://www.rawblock.net/lab/script

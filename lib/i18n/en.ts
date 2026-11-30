@@ -92,11 +92,10 @@ const en = {
       subtitle: "Advanced utilities for power users",
     },
     features: {
-      networkMonitor: { title: "Network Monitor", description: "Visualize the decentralized P2P topology." },
       blockExplorer: { title: "Block Explorer", description: "Browse the latest blocks and transactions." },
       txDecoder: { title: "Transaction Decoder", description: "Deep dive into raw hex data and witness scripts." },
       richList: { title: "Rich List", description: "Analyze the richest addresses on the blockchain." },
-      protocolVitals: { title: "Protocol Vitals", description: "Network Heartbeat: Halving, Difficulty, Node Health." },
+      protocolVitals: { title: "Protocol Vitals", description: "Follow block height, hashrate, fees, and the countdown to the next halving." },
       scriptLab: { title: "Script Lab", description: "Visual Debugger for Bitcoin Script (Stack, Alt-Stack, Opcodes)." },
       keyForge: { title: "The Key Forge", description: "Generate Entropy, Visualize Curves, and Derive Addresses." },
       hashingFoundry: { title: "The Hashing Foundry", description: "Brute-force SHA-256 for the Golden Nonce." },
@@ -112,7 +111,7 @@ const en = {
       feeIntelligence: { title: "Fee Intelligence", description: "Real-time fee estimation and 24h market trend analysis." },
       minerForensics: { title: "Miner Forensics", description: "Identify mining pools via coinbase signature analysis." },
       aboutTrust: { title: "About & Trust", description: "Data sources, operator transparency, and responsible-use boundaries." },
-      nodeTerminal: { title: "Node Terminal", description: "Interact with your local Bitcoin Core node via RPC." },
+      operations: { title: "Operations", description: "Check the health of the services supplying Bitcoin data." },
     },
     primaryActions: {
       exploreBlocks: {
@@ -125,10 +124,10 @@ const en = {
         description: "Follow the money flow with our forensic analysis workbench.",
         action: "Open forensics",
       },
-      networkMonitor: {
-        title: "Network Monitor",
-        description: "Track peer topology and node distribution in real time.",
-        action: "Open network",
+      protocolVitals: {
+        title: "Protocol Vitals",
+        description: "Follow block height, hashrate, and fees from public providers.",
+        action: "Open vitals",
       },
     },
     guidedLearning: {
@@ -511,8 +510,8 @@ const en = {
 
   vitals: {
     title: "Protocol Vitals",
-    subtitle: "Core consensus parameters and chain health indicators from your node.",
-    connectingVitals: "Connecting to node vitals...",
+    subtitle: "Bitcoin chain and fee metrics from public providers.",
+    connectingVitals: "Loading protocol vitals...",
   },
 
   rpc: {
@@ -900,7 +899,7 @@ const en = {
       summary: "Understand validation rules, block acceptance, and why nodes converge on one chain.",
       modules: [
         { label: "Consensus Debugger", href: "/lab/consensus" },
-        { label: "Node Terminal", href: "/explorer/rpc" },
+        { label: "Block Explorer", href: "/explorer/blocks" },
       ] as const,
     },
     {

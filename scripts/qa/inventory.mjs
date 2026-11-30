@@ -38,6 +38,18 @@ export const SCENARIO_DEFINITIONS = [
     viewport: "desktop",
   },
   {
+    id: "desktop-navigation-available-tools",
+    title: "Home and About link only to available explorer tools",
+    locale: "en",
+    viewport: "desktop",
+  },
+  {
+    id: "mobile-navigation-available-tools",
+    title: "Mobile menu offers Vitals and hides paused tools",
+    locale: "es",
+    viewport: "mobile",
+  },
+  {
     id: "decoder-sample-decode",
     title: "Decoder sample button populates a decoded result",
     locale: "en",
