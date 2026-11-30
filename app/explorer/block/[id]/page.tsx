@@ -26,6 +26,7 @@ interface BlockData {
     weight: number;
     miner: string;
     txCount: number;
+    txids: string[];
     reward: number;
     transactions: Array<{
         txid: string;
@@ -74,6 +75,8 @@ export default function BlockPage() {
     const router = useRouter();
     const [block, setBlock] = useState<BlockData | null>(null);
     const [loading, setLoading] = useState(true);
+    const [provider, setProvider] = useState<string | null>(null);
+    const [missing, setMissing] = useState(false);
     const [latestHeight, setLatestHeight] = useState<number>(Infinity);
     const [computedMerkleRoot, setComputedMerkleRoot] = useState<string | null>(null);
     const [merkleError, setMerkleError] = useState<string | null>(null);
@@ -81,42 +84,42 @@ export default function BlockPage() {
 
     useEffect(() => {
         if (!id) return;
-        queueMicrotask(() => setLoading(true));
-
-        const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
+        const controller = new AbortController();
+        const signal = controller.signal;
         const rawId = Array.isArray(id) ? id[0] : id;
-        const normalizedId = String(rawId ?? "").trim();
-        const isHeightLookup = /^[0-9]+$/.test(normalizedId);
-        const blockEndpoint = isHeightLookup
-            ? `${baseUrl}/api/block/height/${normalizedId}`
-            : `${baseUrl}/api/block/${normalizedId}`;
+        queueMicrotask(() => {
+            if (!signal.aborted) {
+                setLoading(true);
+                setMissing(false);
+            }
+        });
 
-        // Fetch the block
-        fetch(blockEndpoint)
-            .then(res => {
-                if (!res.ok) throw new Error("Block not found");
-                return res.json();
+        fetch(`/api/block/${encodeURIComponent(rawId)}`, { signal })
+            .then(async response => {
+                if (!response.ok) {
+                    if (!signal.aborted) setMissing(response.status === 404);
+                    throw new Error("Block request failed");
+                }
+                const data = await response.json();
+                if (!signal.aborted) {
+                    setBlock(data);
+                    setProvider(response.headers.get("X-RawBlock-Provider"));
+                }
             })
-            .then(data => {
-                setBlock(data);
-                setLoading(false);
-            })
-            .catch(err => {
-                console.error(err);
-                setLoading(false);
-            });
+            .catch(() => { if (!signal.aborted) setBlock(null); })
+            .finally(() => { if (!signal.aborted) setLoading(false); });
 
-        // Fetch latest block height to know if Next should be disabled
-        fetch(`${baseUrl}/api/network-stats`)
-            .then(res => res.json())
+        fetch("/api/network-stats", { signal })
+            .then(response => response.json())
             .then(data => {
-                if (data.blocks) setLatestHeight(data.blocks);
+                if (!signal.aborted && Number.isInteger(data.blocks)) setLatestHeight(data.blocks);
             })
             .catch(() => { });
+        return () => controller.abort();
     }, [id]);
 
     useEffect(() => {
-        if (!block || !Array.isArray(block.transactions) || block.transactions.length === 0) {
+        if (!block || !block.txids.length) {
             queueMicrotask(() => {
                 setComputedMerkleRoot(null);
                 setMerkleError(null);
@@ -124,9 +127,7 @@ export default function BlockPage() {
             return;
         }
 
-        const txids = block.transactions
-            .map((tx) => String(tx.txid ?? "").trim())
-            .filter((txid) => txid.length === 64);
+        const txids = block.txids;
 
         if (txids.length === 0) {
             queueMicrotask(() => {
@@ -192,8 +193,8 @@ export default function BlockPage() {
                     </div>
                 ) : !block ? (
                     <div className="text-center py-20 text-red-400">
-                        <h1 className="text-2xl font-bold">Block Not Found</h1>
-                        <p className="mt-2 text-slate-500">The requested block could not be located in the local node.</p>
+                        <h1 className="text-2xl font-bold">{missing ? "Block Not Found" : "Block Data Unavailable"}</h1>
+                        <p className="mt-2 text-slate-500">Check the block height or hash and try again.</p>
                         <button onClick={() => router.push('/')} className="mt-4 px-4 py-2 bg-slate-800 rounded hover:bg-slate-700">Return to Home</button>
                     </div>
                 ) : (
@@ -250,6 +251,7 @@ export default function BlockPage() {
                             </div>
                         </Card>
 
+                        {provider && <p className="text-xs text-slate-400">{provider}</p>}
                         <BlockHeaderInspector
                             header={{
                                 hash: block.hash,
@@ -274,7 +276,7 @@ export default function BlockPage() {
                         ) : null}
 
                         <MerkleProofPanel
-                            txids={block.transactions.map((tx) => tx.txid)}
+                            txids={block.txids}
                             headerMerkleRoot={block.merkleroot}
                             isOpen={isMerklePanelOpen}
                             onClose={() => setMerklePanelOpen(false)}
@@ -291,7 +293,7 @@ export default function BlockPage() {
                                     Block DNA (TreeMap)
                                 </h2>
                                 <p className="text-slate-500 text-sm max-w-2xl">
-                                    Visualizing the Top 500 transactions packed into this block. Size represents weight (vBytes).
+                                    Showing the first {block.transactions.length} transactions. Tile size represents transaction weight.
                                     Green = SegWit, Amber = Legacy. Hover a tile to inspect transaction details.
                                 </p>
 

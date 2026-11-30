@@ -7,7 +7,6 @@ import Header from '../../../../components/Header';
 import CopyButton from '../../../../components/CopyButton';
 import { useTranslation } from '@/lib/i18n';
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 
 interface UTXO {
     txid: string;
@@ -80,7 +79,7 @@ export default function WhaleDetailPage() {
             try {
                 setLoading(true);
                 setError(null);
-                const res = await fetch(`${API_URL}/api/rich-list/${rank}`, { cache: "no-store", signal: controller.signal });
+                const res = await fetch(`/api/rich-list/${rank}`, { cache: "no-store", signal: controller.signal });
                 if (!res.ok) {
                     throw new Error(`HTTP ${res.status}`);
                 }

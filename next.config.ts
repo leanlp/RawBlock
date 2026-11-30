@@ -1,20 +1,7 @@
 import type { NextConfig } from "next";
 import { posthogRewrites } from "./config/posthog";
 
-const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim() ?? "";
-const configuredConnectSrc = (() => {
-  if (!configuredApiUrl) return [];
-  try {
-    const parsed = new URL(configuredApiUrl);
-    const wsProtocol = parsed.protocol === "https:" ? "wss:" : "ws:";
-    return [`${parsed.protocol}//${parsed.host}`, `${wsProtocol}//${parsed.host}`];
-  } catch {
-    return [];
-  }
-})();
-const connectSrc = ["'self'", "https:", "wss:", ...configuredConnectSrc]
-  .filter((value, index, values) => values.indexOf(value) === index)
-  .join(" ");
+const connectSrc = "'self' https: wss://mempool.space";
 
 const isSecureDeployment = process.env.VERCEL === "1";
 const trustedScriptHosts =
@@ -42,7 +29,10 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   async rewrites() {
     const analyticsRewrites = await posthogRewrites();
-    return analyticsRewrites;
+    const health = { source: "/health", destination: "/api/health" };
+    return Array.isArray(analyticsRewrites)
+      ? [...analyticsRewrites, health]
+      : { ...analyticsRewrites, afterFiles: [...analyticsRewrites.afterFiles ?? [], health] };
   },
   async headers() {
     return [

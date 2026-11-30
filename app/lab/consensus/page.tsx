@@ -73,13 +73,12 @@ export default function ConsensusDebuggerPage() {
         setUseDemo(false);
 
         try {
-            const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
             let targetBlock = query;
 
             // If no query, we need to find the latest block height first
             if (!targetBlock) {
                 try {
-                    const statsRes = await fetch(`${baseUrl}/api/network-stats`);
+                    const statsRes = await fetch(`/api/network-stats`);
                     if (statsRes.ok) {
                         const stats = await statsRes.json();
                         if (stats.blocks) {
@@ -96,7 +95,7 @@ export default function ConsensusDebuggerPage() {
             }
 
             // Use the standard /api/block endpoint which works in production
-            const res = await fetch(`${baseUrl}/api/block/${targetBlock}`);
+            const res = await fetch(`/api/block/${targetBlock}`);
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
                 throw new Error(errData.error || `Failed to fetch block: ${res.status}`);
@@ -137,6 +136,7 @@ export default function ConsensusDebuggerPage() {
                         scriptPubKey: v.scriptPubKey || { hex: '', type: '' }
                     }))
                 })),
+                txids: data.txids,
                 txCount: data.txCount || data.transactions?.length || 0,
                 size: data.size || 0,
                 weight: data.weight || 0,

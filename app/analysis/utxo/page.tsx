@@ -36,7 +36,8 @@ const COLORS = {
 };
 
 export default function UTXOExplorerPage() {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
+    const [capturedAt, setCapturedAt] = useState<number | null>(null);
     const [stats, setStats] = useState<UTXOStats | null>(null);
     const [distribution, setDistribution] = useState<Distribution | null>(null);
     const [loading, setLoading] = useState(true);
@@ -56,6 +57,7 @@ export default function UTXOExplorerPage() {
 
                 if (isMounted) {
                     setStats(data.stats);
+                    setCapturedAt(typeof data.timestamp === "number" ? data.timestamp : null);
                     setDistribution(data.distribution);
                     setLoading(false);
                     setError(null);
@@ -100,6 +102,7 @@ export default function UTXOExplorerPage() {
         <div className="min-h-screen bg-slate-950 text-slate-200 p-4 md:p-8 font-sans">
             <div className="max-w-7xl mx-auto space-y-8">
                 <Header />
+                <p className="text-xs text-slate-400">{t.migration.archived}{capturedAt !== null && <> · <time dateTime={new Date(capturedAt).toISOString()}>{new Date(capturedAt).toLocaleDateString(locale)}</time></>}</p>
 
                 {/* Title */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-end pb-6 border-b border-slate-800">

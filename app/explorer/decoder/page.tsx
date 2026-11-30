@@ -11,7 +11,6 @@ import EducationPanel from '../../../components/EducationPanel';
 import Header from '../../../components/Header';
 import { useTranslation } from "@/lib/i18n";
 import CopyButton from '../../../components/CopyButton';
-import InfoTooltip from '../../../components/InfoTooltip';
 import TxHexWorkbench from '../../../components/decoder/TxHexWorkbench';
 import AddressAnalyticsPanel from '../../../components/decoder/AddressAnalyticsPanel';
 
@@ -56,195 +55,20 @@ interface AddressInfo {
     balance: number;
     utxoCount: number;
     totalUtxoCount?: number;
-    scanHeight: number;
+    scanHeight: number | null;
+    utxosAvailable?: boolean;
     utxos: Array<{
         txid: string;
         vout: number;
         amount: number;
-        height: number;
+        height: number | null;
         scriptPubKey: string;
     }>;
 }
 
 type DecoderResult = (DecodedTx & { type?: 'transaction' }) | AddressInfo;
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
-const MEMPOOL_API = "https://mempool.space/api";
-const MEMPOOL_TX_API = "https://mempool.space/api/tx";
-type DecoderDataSource = "live" | "fallback" | "demo" | "unknown";
-
-interface MempoolTxInput {
-    txid?: string;
-    vout?: number;
-    scriptsig?: string;
-    scriptsig_asm?: string;
-    sequence?: number;
-    is_coinbase?: boolean;
-    witness?: string[];
-    prevout?: {
-        value?: number;
-    };
-}
-
-interface MempoolTxOutput {
-    value?: number;
-    scriptpubkey?: string;
-    scriptpubkey_asm?: string;
-    scriptpubkey_address?: string;
-}
-
-interface MempoolTx {
-    txid: string;
-    version?: number;
-    locktime?: number;
-    size?: number;
-    weight?: number;
-    fee?: number;
-    vin?: MempoolTxInput[];
-    vout?: MempoolTxOutput[];
-}
-
-interface MempoolAddressSummary {
-    address?: string;
-    chain_stats?: {
-        funded_txo_count?: number;
-        funded_txo_sum?: number;
-        spent_txo_count?: number;
-        spent_txo_sum?: number;
-    };
-}
-
-interface MempoolAddressUtxo {
-    txid?: string;
-    vout?: number;
-    value?: number;
-    status?: {
-        block_height?: number;
-    };
-}
-
-function isLikelyTxid(value: string): boolean {
-    return /^[a-fA-F0-9]{64}$/.test(value.trim());
-}
-
-function isLikelyAddress(value: string): boolean {
-    return /^(1|3|bc1)[a-zA-HJ-NP-Z0-9]+$/.test(value.trim());
-}
-
-function inferScriptPubKeyFromAddress(address: string): string {
-    const normalized = address.toLowerCase();
-
-    if (normalized.startsWith("1")) return "76a914";
-    if (normalized.startsWith("3")) return "a914";
-    if (normalized.startsWith("bc1p")) return "5120";
-    if (normalized.startsWith("bc1q")) return normalized.length <= 42 ? "0014" : "0020";
-
-    return "";
-}
-
-async function decodeViaMempool(txid: string): Promise<DecodedTx> {
-    const [txRes, hexRes] = await Promise.all([
-        fetch(`${MEMPOOL_TX_API}/${txid}`, { cache: "no-store" }),
-        fetch(`${MEMPOOL_TX_API}/${txid}/hex`, { cache: "no-store" }),
-    ]);
-    if (!txRes.ok) {
-        throw new Error(`Fallback decoder failed (HTTP ${txRes.status})`);
-    }
-    const tx = (await txRes.json()) as MempoolTx;
-    const rawHex = hexRes.ok ? (await hexRes.text()).trim() : undefined;
-    const weight = Number(tx.weight ?? 0);
-    return {
-        txid: tx.txid,
-        hash: tx.txid,
-        version: Number(tx.version ?? 0),
-        size: Number(tx.size ?? 0),
-        vsize: Math.max(1, Math.ceil(weight / 4)),
-        weight,
-        locktime: Number(tx.locktime ?? 0),
-        fee: Number(tx.fee ?? 0),
-        hex: rawHex,
-        vin: (tx.vin ?? []).map((input) => ({
-            txid: String(input.txid ?? ""),
-            vout: Number(input.vout ?? 0),
-            scriptSig: {
-                asm: String(input.scriptsig_asm ?? ""),
-                hex: String(input.scriptsig ?? ""),
-            },
-            sequence: Number(input.sequence ?? 0),
-            txinwitness: (input.witness ?? []).map((item) => String(item ?? "")),
-            prevout: {
-                value: Number(input.prevout?.value ?? 0),
-            },
-            ...(input.is_coinbase ? { coinbase: "true" } : {}),
-        })),
-        vout: (tx.vout ?? []).map((output, index) => ({
-            value: Number(output.value ?? 0) / 100_000_000,
-            n: index,
-            scriptPubKey: {
-                asm: String(output.scriptpubkey_asm ?? ""),
-                hex: String(output.scriptpubkey ?? ""),
-                address: output.scriptpubkey_address,
-            },
-        })),
-    };
-}
-
-async function decodeAddressViaMempool(address: string): Promise<AddressInfo> {
-    const normalizedAddress = address.trim();
-    const summaryRes = await fetch(`${MEMPOOL_API}/address/${encodeURIComponent(normalizedAddress)}`, {
-        cache: "no-store",
-    });
-
-    if (!summaryRes.ok) {
-        throw new Error(`Address fallback failed (HTTP ${summaryRes.status})`);
-    }
-
-    const summary = (await summaryRes.json()) as MempoolAddressSummary;
-    const chainStats = summary.chain_stats ?? {};
-    const totalUtxoCount = Math.max(
-        0,
-        Number(chainStats.funded_txo_count ?? 0) - Number(chainStats.spent_txo_count ?? 0)
-    );
-    const balanceSats = Math.max(
-        0,
-        Number(chainStats.funded_txo_sum ?? 0) - Number(chainStats.spent_txo_sum ?? 0)
-    );
-    const shouldFetchUtxos = totalUtxoCount > 0 && totalUtxoCount <= 500;
-
-    const [utxoRes, tipRes] = await Promise.allSettled([
-        shouldFetchUtxos
-            ? fetch(`${MEMPOOL_API}/address/${encodeURIComponent(normalizedAddress)}/utxo`, { cache: "no-store" })
-            : Promise.resolve(null),
-        fetch(`${MEMPOOL_API}/blocks/tip/height`, { cache: "no-store" }),
-    ]);
-
-    let utxos: AddressInfo["utxos"] = [];
-    if (utxoRes.status === "fulfilled" && utxoRes.value?.ok) {
-        const scriptPubKey = inferScriptPubKeyFromAddress(normalizedAddress);
-        const utxoData = (await utxoRes.value.json()) as MempoolAddressUtxo[];
-        utxos = utxoData.map((utxo) => ({
-            txid: String(utxo.txid ?? ""),
-            vout: Number(utxo.vout ?? 0),
-            amount: Number(utxo.value ?? 0) / 100_000_000,
-            height: Number(utxo.status?.block_height ?? 0),
-            scriptPubKey,
-        }));
-    }
-
-    let scanHeight = 0;
-    if (tipRes.status === "fulfilled" && tipRes.value.ok) {
-        const tipText = await tipRes.value.text();
-        scanHeight = Number(tipText.trim()) || 0;
-    }
-
-    return {
-        type: 'address',
-        address: String(summary.address ?? normalizedAddress),
-        balance: balanceSats / 100_000_000,
-        utxoCount: utxos.length,
-        totalUtxoCount,
-        scanHeight,
-        utxos,
-    };
+function hasConfirmationHeight<T extends { height: number | null }>(utxo: T): utxo is T & { height: number } {
+    return utxo.height !== null;
 }
 
 function DecoderContent() {
@@ -256,7 +80,7 @@ function DecoderContent() {
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<DecoderResult | null>(null);
     const [error, setError] = useState('');
-    const [dataSource, setDataSource] = useState<DecoderDataSource>(API_URL ? "unknown" : "demo");
+    const [provider, setProvider] = useState<string | null>(null);
 
     const downloadJson = (data: unknown, filename: string) => {
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -275,70 +99,23 @@ function DecoderContent() {
         setError('');
         setResult(null); // Clear previous result to center loader
         setQuery(txQuery);
-        setDataSource(API_URL ? "unknown" : "demo");
-
+        setProvider(null);
         try {
-            if (isLikelyAddress(txQuery)) {
-                const fallbackAddress = await decodeAddressViaMempool(txQuery.trim());
-                setResult(fallbackAddress);
-                setDataSource("fallback");
-                return;
-            }
-
-            if (API_URL) {
-                const res = await fetch(`${API_URL}/api/decode-tx`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query: txQuery })
-                });
-
-                const data = await res.json();
-
-                if (!res.ok) {
-                    // If it's a 404, specifically mention the node index
-                    if (res.status === 404) {
-                        throw new Error(t.decoder.txNotFoundIndexHint);
-                    }
-                    throw new Error(data.error || t.decoder.failedToDecode);
-                }
-                setResult(data);
-                setDataSource("live");
-                return;
-            }
-
-            if (!isLikelyTxid(txQuery)) {
-                throw new Error(t.decoder.demoModeTxidOnly);
-            }
-            const fallbackTx = await decodeViaMempool(txQuery.trim());
-            setResult({ ...fallbackTx, type: 'transaction' });
-            setDataSource("fallback");
-        } catch (err: unknown) {
-            // Try public tx fallback even when live API is configured but unavailable.
-            if (isLikelyTxid(txQuery)) {
-                try {
-                    const fallbackTx = await decodeViaMempool(txQuery.trim());
-                    setResult({ ...fallbackTx, type: 'transaction' });
-                    const liveError = err instanceof Error ? err.message : "";
-                    const localIndexMiss =
-                        liveError.toLowerCase().includes("txindex") ||
-                        liveError.toLowerCase().includes("prun") ||
-                        liveError.toLowerCase().includes("not found on local node");
-                    setError(
-                        localIndexMiss
-                            ? t.decoder.localNodeDecodeFallback
-                            : t.decoder.liveBackendFallback
-                    );
-                    setDataSource("fallback");
-                    return;
-                } catch {
-                    // fall through to default error handling
-                }
-            }
+            const response = await fetch("/api/decode-tx", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ query: txQuery }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || t.decoder.failedToDecode);
+            setResult(data);
+            setProvider(data.provider ?? null);
+        } catch (err) {
             setError(err instanceof Error ? err.message : t.decoder.failedToDecode);
         } finally {
             setLoading(false);
         }
-    }, [t.decoder.demoModeTxidOnly, t.decoder.failedToDecode, t.decoder.liveBackendFallback, t.decoder.localNodeDecodeFallback, t.decoder.txNotFoundIndexHint]);
+    }, [t.decoder.failedToDecode]);
 
     const handleDecode = (e: React.FormEvent) => {
         e.preventDefault();
@@ -369,11 +146,6 @@ function DecoderContent() {
                 <div className="md:hidden">
                     <Header />
                 </div>
-                {!API_URL ? (
-                    <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-                        {t.decoder.demoModeNotice}
-                    </div>
-                ) : null}
                 {/* Header */}
                 <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <h1 className="page-title mx-auto max-w-[92vw] [text-wrap:balance] bg-gradient-to-r from-cyan-400 to-indigo-400 bg-clip-text text-center text-transparent sm:mx-0 sm:max-w-none sm:text-left">
@@ -466,55 +238,8 @@ function DecoderContent() {
 
                 {/* Results Container */}
                 {result ? (
-                    <div
-                        className={`mb-6 rounded-lg border px-4 py-3 text-xs ${dataSource === "live"
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-                            : dataSource === "fallback"
-                                ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
-                                : "border-slate-800 bg-slate-900/40 text-slate-300"
-                            }`}
-                    >
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                            <div className="flex items-start gap-2">
-                                <InfoTooltip
-                                    content={
-                                        dataSource === "live"
-                                            ? t.decoder.liveBackendTooltip
-                                            : dataSource === "fallback"
-                                                ? t.decoder.publicFallbackTooltip
-                                                : t.decoder.unknownDataSourceTooltip
-                                    }
-                                    label={t.decoder.dataSourceDetails}
-                                />
-                                <div>
-                                    <div className="font-bold">
-                                        {t.decoder.dataSource}{" "}
-                                        {dataSource === "live"
-                                            ? t.decoder.liveBackend
-                                            : dataSource === "fallback"
-                                                ? t.decoder.publicFallback
-                                                : dataSource === "demo"
-                                                    ? t.decoder.demo
-                                                    : t.decoder.unknown}
-                                    </div>
-                                    <div className="opacity-90">
-                                        {dataSource === "live"
-                                            ? t.decoder.liveBackendCaption
-                                            : dataSource === "fallback"
-                                                ? t.decoder.publicFallbackCaption
-                                                : dataSource === "demo"
-                                                    ? t.decoder.noLiveBackendCaption
-                                                    : t.decoder.unavailableDash}
-                                    </div>
-                                </div>
-                            </div>
-                            <Link
-                                href="/about"
-                                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-900/50 px-3 py-2 text-[11px] font-bold text-slate-200 hover:border-cyan-500/40 hover:text-cyan-200"
-                            >
-                                {t.decoder.aboutTrust}
-                            </Link>
-                        </div>
+                    <div className="mb-6 rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs text-slate-300">
+                        {t.decoder.dataSource} {provider ?? t.decoder.unknown}
                     </div>
                 ) : null}
 
@@ -557,18 +282,16 @@ function DecoderContent() {
                         </div>
 
                         {/* Balance Evolution Chart */}
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
-                            <BalanceChart utxos={result.utxos} />
-                        </div>
-
-                        {/* Address Analytics */}
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
-                            <AddressAnalyticsPanel
-                                address={result.address}
-                                utxos={result.utxos}
-                                currentHeight={result.scanHeight || 840000}
-                            />
-                        </div>
+                        {result.utxosAvailable === false ? (
+                            <p role="status" className="text-sm text-slate-400">{t.decoder.utxosUnavailable}</p>
+                        ) : result.scanHeight !== null ? (
+                            <>
+                                <BalanceChart utxos={result.utxos.filter(hasConfirmationHeight)} />
+                                <AddressAnalyticsPanel address={result.address}
+                                    utxos={result.utxos.filter(hasConfirmationHeight)}
+                                    currentHeight={result.scanHeight} />
+                            </>
+                        ) : null}
 
                         {/* UTXO List */}
                         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
@@ -595,7 +318,7 @@ function DecoderContent() {
                                                     {utxo.txid}:{utxo.vout}
                                                 </button>
                                             </div>
-                                            <div className="text-xs text-slate-600">{t.decoder.heightLabel}: {utxo.height}</div>
+                                            <div className="text-xs text-slate-600">{t.decoder.heightLabel}: {utxo.height ?? "—"}</div>
                                         </div>
                                         <div className="text-right">
                                             <div className="text-sm font-bold text-emerald-400">{utxo.amount} BTC</div>

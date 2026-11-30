@@ -28,7 +28,7 @@ const EN: Record<SeoPageKey, SeoPageContent> = {
       {
         question: "Do I need my own Bitcoin node to use Raw Block?",
         answer:
-          "No. Explorer views use Raw Block infrastructure with transparent fallback labels when public telemetry is used for availability.",
+          "The explorer gets data from public Bitcoin providers and labels the source of its readings.",
       },
       {
         question: "What can I search from the home dashboard?",
@@ -105,7 +105,7 @@ const EN: Record<SeoPageKey, SeoPageContent> = {
       },
       {
         question: "How often is mempool data refreshed?",
-        answer: "Live views poll on a short interval; exact cadence depends on gateway availability and fallback mode.",
+        answer: "Live projections use the provider’s WebSocket feed. Recent transaction snapshots refresh periodically.",
       },
     ],
     relatedLinks: [
@@ -166,7 +166,7 @@ const EN: Record<SeoPageKey, SeoPageContent> = {
     h1: "About Raw Block — Data Sourcing and Trust",
     paragraphs: [
       "Raw Block is operated by an independent team publishing open-source frontend code and documenting every data path that feeds explorer and lab modules.",
-      "Primary metrics come from self-hosted Bitcoin Core and indexer infrastructure; when fallbacks activate, the UI labels the upstream provider so you can judge freshness and trust.",
+      "Explorer metrics come from mempool.space and Blockstream. Raw Block labels providers, cached observations, and historical snapshots.",
     ],
     faqs: [
       {

@@ -18,19 +18,6 @@ interface BlockInfo {
     miner: string;
 }
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-const MEMPOOL_BLOCKS_URL = "https://mempool.space/api/v1/blocks";
-
-interface MempoolBlockInfo {
-    height: number;
-    id: string;
-    timestamp: number;
-    extras?: {
-        pool?: {
-            name?: string;
-        };
-    };
-}
 
 const MINER_TONE_CLASSES = [
     "bg-cyan-500/10 text-cyan-300 border-cyan-500/25",
@@ -66,13 +53,13 @@ export default function BlocksIndexPage() {
     const [blocks, setBlocks] = useState<BlockInfo[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [dataSource, setDataSource] = useState<"api" | "fallback" | undefined>(undefined);
+    const [provider, setProvider] = useState<string | null>(null);
     const [nowMs, setNowMs] = useState(() => Date.now());
     const { t } = useTranslation();
 
     useExplorerDataTracking({
         connected: !loading && !error && blocks.length > 0,
-        source: dataSource,
+        source: provider ? "api" : undefined,
         errorType: error ? "load_failed" : undefined,
     });
 
@@ -119,52 +106,16 @@ export default function BlocksIndexPage() {
             setError(null);
         }
 
-        const fetchPrimary = async (): Promise<BlockInfo[]> => {
-            const res = await fetch(`${API_BASE_URL}/api/miners`, { cache: "no-store" });
-            if (!res.ok) throw new Error(`Primary source HTTP ${res.status}`);
-            const data = await res.json();
-            if (!Array.isArray(data?.blocks)) {
-                throw new Error("Primary source payload missing blocks");
-            }
-            return data.blocks as BlockInfo[];
-        };
-
-        const fetchFallback = async (): Promise<BlockInfo[]> => {
-            const res = await fetch(MEMPOOL_BLOCKS_URL, { cache: "no-store" });
-            if (!res.ok) throw new Error(`Fallback source HTTP ${res.status}`);
-            const data = (await res.json()) as MempoolBlockInfo[];
-            if (!Array.isArray(data)) {
-                throw new Error("Fallback source payload invalid");
-            }
-            return data.slice(0, 30).map((block) => ({
-                height: block.height,
-                hash: block.id,
-                time: block.timestamp,
-                miner: block.extras?.pool?.name || "Unknown",
-            }));
-        };
-
-        fetchPrimary()
-            .then((resolvedBlocks) => {
-                setDataSource("api");
-                return resolvedBlocks;
+        fetch("/api/miners")
+            .then(async response => {
+                if (!response.ok) throw new Error("Block feed unavailable");
+                const data = await response.json();
+                setProvider(response.headers.get("X-RawBlock-Provider"));
+                setBlocks(data.blocks);
+                setError(null);
             })
-            .catch((primaryErr) => {
-                console.warn("Primary blocks feed failed, trying fallback:", primaryErr);
-                return fetchFallback().then((resolvedBlocks) => {
-                    setDataSource("fallback");
-                    return resolvedBlocks;
-                });
-            })
-            .then((resolvedBlocks) => {
-                setBlocks(resolvedBlocks);
-                setLoading(false);
-            })
-            .catch(err => {
-                console.error(err);
-                setError("Unable to load blocks from primary or fallback sources.");
-                setLoading(false);
-            });
+            .catch(() => setError("Block feed is temporarily unavailable."))
+            .finally(() => setLoading(false));
     }, []);
 
     useEffect(() => {
@@ -268,7 +219,7 @@ export default function BlocksIndexPage() {
                                 </div>
                                 <div className="flex flex-wrap gap-2">
                                     <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold text-emerald-300">
-                                        {t.blocks.localBackend}
+                                        {provider ?? "—"}
                                     </span>
                                     <span className="rounded-full border border-slate-600 bg-slate-800/70 px-3 py-1 text-[11px] font-semibold text-slate-300">
                                         {t.blocks.blockWindow}

@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from "@/lib/i18n";
 
 interface NetworkStats {
-    version?: string;
-    peers?: number;
     difficulty?: number;
     hashrate?: number;
     chain?: string;
@@ -24,8 +22,7 @@ export default function NetworkHud() {
 
     const fetchStats = async () => {
         try {
-            const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'https://apigoland.rawblock.net').replace(/\/$/, '');
-            const res = await fetch(`${apiUrl}/api/network-stats`);
+            const res = await fetch("/api/network-stats");
             if (!res.ok) return;
             const json = await res.json();
             setStats(json);
@@ -44,7 +41,7 @@ export default function NetworkHud() {
 
     // Formatter
     const formatHashrate = (h?: number) => {
-        if (!h || !Number.isFinite(h)) return "0 H/s";
+        if (!h || !Number.isFinite(h)) return "—";
         const units = ['H/s', 'kH/s', 'MH/s', 'GH/s', 'TH/s', 'PH/s', 'EH/s', 'ZH/s'];
         const e = Math.floor(Math.log(h) / Math.log(1000));
         return (h / Math.pow(1000, e)).toFixed(2) + " " + units[e];
@@ -65,22 +62,6 @@ export default function NetworkHud() {
         <div className="fixed bottom-0 left-0 right-0 bg-slate-950/80 backdrop-blur-md border-t border-slate-800 p-4 z-50">
             <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-mono">
 
-                {/* Node Identity */}
-                <div className="flex items-center gap-3">
-                    <div className="flex flex-col">
-                        <span className="text-slate-500 uppercase tracking-widest text-[10px]">{t.components.networkHud.yourNode}</span>
-                        <span className="text-cyan-400 font-bold">{stats.version ?? "/Satoshi:28.1.0/"}</span>
-                    </div>
-                    <div className="h-6 w-px bg-slate-800"></div>
-                    <div className="flex flex-col">
-                        <span className="text-slate-500 uppercase tracking-widest text-[10px]">{t.components.networkHud.peers}</span>
-                        <span className="text-emerald-400 font-bold flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            {stats.peers ?? 0}
-                        </span>
-                    </div>
-                </div>
-
                 {/* Global Stats */}
                 <div className="hidden md:flex items-center gap-6">
                     <div className="text-center">
@@ -93,7 +74,7 @@ export default function NetworkHud() {
                     </div>
                     <div className="text-center">
                         <div className="text-slate-500 uppercase tracking-widest text-[10px]">{t.components.networkHud.blocks}</div>
-                        <div className="text-slate-300 font-bold">{stats.blocks !== undefined ? stats.blocks.toLocaleString() : "—"}</div>
+                        <div className="text-slate-300 font-bold">{stats.blocks != null ? stats.blocks.toLocaleString() : "—"}</div>
                     </div>
                 </div>
 

@@ -1,29 +1,13 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Treemap, Tooltip } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
 import SafeResponsiveContainer from "@/components/charts/SafeResponsiveContainer";
 import { useTranslation } from "@/lib/i18n";
+import type { ProjectedSummary, ProjectedTransaction } from "@/hooks/useMempoolFeed";
 
-interface BlockTransaction {
-    [key: string]: unknown;
-    txid: string;
-    weight: number;
-    fee: number;
-    feeRate: number;
-    value: number;
-    isSegwit?: boolean;
-}
-
-interface BlockTemplate {
-    height: number;
-    totalWeight: number;
-    totalFees: number;
-    transactions: BlockTransaction[];
-}
-
-type VisualizationMode = 'treemap' | 'stream';
+type VisualizationMode = "treemap" | "stream";
 
 // Treemap Custom Content
 const TreemapContent = (props: { x?: number, y?: number, width?: number, height?: number, payload?: { feeRate?: number } }) => {
@@ -60,7 +44,7 @@ const TreemapContent = (props: { x?: number, y?: number, width?: number, height?
 };
 
 // Stream Graph View
-const StreamView = ({ transactions }: { transactions: BlockTransaction[] }) => {
+const StreamView = ({ transactions }: { transactions: ProjectedTransaction[] }) => {
     // Group by fee tiers
     const tiers = [
         { min: 150, max: 999999, color: '#f472b6', label: 'Ultra Priority (>150 sat/vB)' },
@@ -100,67 +84,15 @@ const StreamView = ({ transactions }: { transactions: BlockTransaction[] }) => {
     );
 };
 
-export default function MempoolVisualizer() {
+export default function MempoolVisualizer({ projection, summary, tip, live }: {
+    projection: ProjectedTransaction[];
+    summary: ProjectedSummary | null;
+    tip: number | null;
+    live: boolean;
+}) {
     const { t } = useTranslation();
-    const [data, setData] = useState<BlockTemplate | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
-    const [mode, setMode] = useState<VisualizationMode>('treemap');
-
-    const fetchBlock = async () => {
-        try {
-            const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
-            const res = await fetch(`${apiUrl}/api/candidate-block`);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const json = await res.json();
-            setData(json);
-            setError(null);
-            setLastUpdatedAt(Date.now());
-        } catch (e) {
-            console.error("Failed to fetch candidate block:", e);
-            setError(e instanceof Error ? e.message : "Failed to fetch candidate block");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchBlock();
-        const interval = setInterval(fetchBlock, 15000);
-        return () => clearInterval(interval);
-    }, []);
-
-    if (loading && !data) {
-        return (
-            <div className="h-96 animate-pulse bg-slate-900/30 rounded-xl border border-slate-800 flex items-center justify-center text-slate-500 font-mono text-sm">
-                CONNECTING TO CANDIDATE BLOCK FEED...
-            </div>
-        );
-    }
-
-    if (!data) {
-        return (
-            <div className="h-96 rounded-xl border border-red-500/20 bg-slate-900/30 p-6 flex flex-col items-center justify-center gap-3 text-center">
-                <p className="text-sm font-mono text-red-300">Candidate block feed unavailable.</p>
-                <p className="text-xs text-slate-400">{error ?? "Node endpoint is unreachable."}</p>
-                <button
-                    type="button"
-                    onClick={fetchBlock}
-                    className="rounded border border-red-400/40 bg-red-400/10 px-3 py-1 text-xs text-red-100 hover:bg-red-400/20"
-                >
-                    Retry
-                </button>
-            </div>
-        );
-    }
-
-    const vizData = data.transactions.slice(0, 500).map((tx, index) => ({
-        ...tx,
-        // Recharts treemap internally derives node keys from coordinates + name.
-        // Ensure name is always present and unique to avoid duplicate-key render errors.
-        name: tx.txid ? `${tx.txid}-${index}` : `tx-${index}`,
-    }));
+    const [mode, setMode] = useState<VisualizationMode>("treemap");
+    const vizData = live ? projection.map(tx => ({ ...tx, name: tx.txid })) : [];
 
     const modes = [
         { id: 'treemap' as VisualizationMode, icon: '🧱', label: 'TreeMap' },
@@ -168,30 +100,25 @@ export default function MempoolVisualizer() {
     ];
 
     return (
-        <div className="space-y-4">
-            {error ? (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                    Live candidate feed interrupted. Showing last-known block template{lastUpdatedAt ? ` (${new Date(lastUpdatedAt).toLocaleTimeString()})` : ""}.
-                </div>
-            ) : null}
+        <div data-testid="candidate-block-panel" className="space-y-4">
 
             {/* Header with Mode Switcher */}
             <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold text-slate-200 flex items-center gap-2 text-lg">
-                        <span className="relative flex h-3 w-3">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-3 w-3 bg-cyan-500"></span>
-                        </span>
                         {t.mempool.visualization}
                     </h3>
+                    <span className="text-xs text-slate-400">mempool.space</span>
                 </div>
 
                 {/* Mode Switcher */}
-                <div className="flex gap-2 bg-slate-900/50 p-1 rounded-lg border border-slate-800">
+                {vizData.length > 0 && <div className="flex gap-2 bg-slate-900/50 p-1 rounded-lg border border-slate-800">
                     {modes.map(m => (
                         <button
                             key={m.id}
+                            type="button"
+                            aria-label={m.label}
+                            aria-pressed={mode === m.id}
                             onClick={() => setMode(m.id)}
                             className={`flex items-center justify-center gap-2 px-3 py-2 min-h-11 min-w-11 rounded-md text-xs font-bold transition-all ${mode === m.id
                                 ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/50'
@@ -202,27 +129,27 @@ export default function MempoolVisualizer() {
                             <span className="hidden sm:inline">{m.label}</span>
                         </button>
                     ))}
-                </div>
+                </div>}
             </div>
 
             {/* Stats Bar */}
             <div className="flex flex-col md:flex-row items-start md:items-center gap-3 md:gap-4 text-xs font-mono bg-slate-900/50 px-4 py-3 rounded-lg border border-slate-800">
                 <div className="flex items-center gap-2">
                     <span className="text-slate-500">{t.mempool.height}</span>
-                    <span className="text-cyan-400 font-bold">{data.height.toLocaleString()}</span>
+                    <span className="text-cyan-400 font-bold">{tip === null ? "—" : (tip + 1).toLocaleString()}</span>
                 </div>
                 <div className="flex items-center gap-2">
                     <span className="text-slate-500">{t.mempool.txs}</span>
-                    <span className="text-purple-400 font-bold">{vizData.length}</span>
+                    <span className="text-purple-400 font-bold">{summary?.nTx.toLocaleString() ?? "—"}</span>
                 </div>
                 <div className="flex items-center gap-2">
                     <span className="text-slate-500">{t.mempool.totalFees}</span>
-                    <span className="text-emerald-400 font-bold">{(data.totalFees / 100000000).toFixed(4)} BTC</span>
+                    <span className="text-emerald-400 font-bold">{summary ? `${(summary.totalFees / 100000000).toFixed(4)} BTC` : "—"}</span>
                 </div>
             </div>
 
             {/* Visualization Area */}
-            <AnimatePresence mode="wait">
+            {vizData.length > 0 ? <AnimatePresence mode="wait">
                 <motion.div
                     key={mode}
                     initial={{ opacity: 0, y: 20 }}
@@ -235,7 +162,7 @@ export default function MempoolVisualizer() {
                             <SafeResponsiveContainer width="100%" height="100%" minHeight={300}>
                                 <Treemap
                                     data={vizData}
-                                    dataKey="value"
+                                    dataKey="weight"
                                     stroke="#020617"
                                     fill="#1e293b"
                                     content={<TreemapContent />}
@@ -260,15 +187,17 @@ export default function MempoolVisualizer() {
                     )}
                     {mode === 'stream' && <StreamView transactions={vizData} />}
                 </motion.div>
-            </AnimatePresence>
+            </AnimatePresence> : <p role="status" className="py-4 text-sm text-slate-400">
+                {summary ? `${t.mempool.medianFee}: ${summary.medianFee.toFixed(2)} sat/vB` : t.mempool.candidateLoading}
+            </p>}
 
             {/* Legend */}
-            <div className="flex justify-center gap-4 text-[10px] font-mono text-slate-500">
+            {vizData.length > 0 && <div className="flex justify-center gap-4 text-[10px] font-mono text-slate-500">
                 <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-pink-400"></div> &gt;150 sat/vB</div>
                 <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-purple-400"></div> 50-150</div>
                 <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-blue-400"></div> 10-50</div>
                 <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-slate-600"></div> &lt;10</div>
-            </div>
+            </div>}
         </div>
     );
 }
