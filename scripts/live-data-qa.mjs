@@ -51,7 +51,7 @@ after(async () => {
 });
 
 test("mempool reconnects to the provider and retains HTTP snapshots", async t => {
-  const context = await createLocaleContext(browser, "en");
+  const context = await createLocaleContext(browser, { locale: "en", viewport: { width: 1280, height: 800 } });
   t.after(() => context.close());
   const page = await context.newPage();
   const txid = "a1".repeat(32);
