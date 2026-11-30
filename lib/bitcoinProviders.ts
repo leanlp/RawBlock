@@ -142,6 +142,10 @@ function normalizeTx(tx: ChainTx) {
   };
 }
 
+export function readAddressTransactions(address: string) {
+  return esplora<ChainTx[]>(`/address/${encodeURIComponent(address)}/txs`, 20, json);
+}
+
 export async function readTransaction(txid: string, includeHex = false) {
   const path = `/tx/${txid}`;
   const [tx, hex, tip] = await Promise.all([

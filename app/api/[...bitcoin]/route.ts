@@ -2,13 +2,13 @@ import { NextResponse } from "next/server";
 import snapshots from "@/data/bitcoinSnapshots.json";
 import { bitcoinError, bitcoinJson } from "@/lib/bitcoinResponses";
 import {
-  isAddress, isHash, MEMPOOL, optional, readAddress, readBlock, readConfirmedFees, readFees, readHashrate,
+  isAddress, isHash, MEMPOOL, optional, readAddress, readAddressTransactions, readBlock, readConfirmedFees, readFees, readHashrate,
   readHeight, readMempool, readMiners, readRecent, readTransaction,
 } from "@/lib/bitcoinProviders";
 
 const isHeight = (value: string) => /^\d{1,8}$/.test(value);
 const paused = new Set(["peers", "known-nodes", "node-health", "rpc-playground", "mempool/events", "mempool/replay",
-  "forensics/analyze", "fee-history", "fee-market-stats", "bitcoin-flows"]);
+  "mempool/weather", "mempool/tracker-status", "forensics/analyze", "fee-history", "fee-market-stats", "bitcoin-flows"]);
 
 export async function GET(request: Request, { params }: { params: Promise<{ bitcoin: string[] }> }) {
   const segments = (await params).bitcoin;
@@ -22,6 +22,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ bitc
   } });
   try {
     switch (segments.join("/")) {
+      case "ws":
+        return NextResponse.json({
+          error: "RawBlock's WebSocket has been retired. Use the provider feed for live mempool data.",
+          provider: "wss://mempool.space/api/v1/ws",
+          snapshot: "/api/mempool-recent",
+        }, { status: 410 });
       case "bitcoin/confirmed-fees":
         return bitcoinJson(await readConfirmedFees(), 60);
       case "bitcoin/fee-rates":
@@ -101,6 +107,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ bitc
     if (resource === "tx" && segments.length === 2) {
       if (!isHash(id)) return invalid();
       return bitcoinJson(await readTransaction(id.toLowerCase()));
+    }
+    if (resource === "address" && detail === "txs" && segments.length === 3) {
+      if (!isAddress(id)) return invalid();
+      return bitcoinJson(await readAddressTransactions(id));
     }
     if (resource === "wallet" && detail === "balance" && segments.length === 3) {
       if (!isAddress(id)) return invalid();
