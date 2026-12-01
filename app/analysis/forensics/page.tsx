@@ -985,11 +985,18 @@ export default function ForensicsPage() {
                 return;
             }
 
-            // Create Root Node
+            const pane = ref.current?.getBoundingClientRect();
+            const position = pane && flowInstance
+                ? flowInstance.screenToFlowPosition({
+                    x: pane.left + Math.max(12, pane.width / 2 - 100),
+                    y: pane.top + Math.min(pane.height / 3, 120),
+                })
+                : { x: 72, y: 100 };
+
             const newNode: Node = {
                 id: study.value,
                 type: data.type === 'transaction' ? 'tx' : 'address',
-                position: { x: 500, y: 400 },
+                position,
                 data: {
                     label: data.type === 'transaction' ? data.txid.substring(0, 8) + '...' : data.address.substring(0, 8) + '...',
                     value: data.type === 'transaction' ? '0.00' : data.balance,
