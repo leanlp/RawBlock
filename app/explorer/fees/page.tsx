@@ -35,17 +35,22 @@ export default function FeesPage() {
               </div>
             ))}
           </div>
-          <p className="mt-2 text-sm text-slate-400">
-            {recommendations.provider}
-            {recommendations.observedAt && <> · <time dateTime={recommendations.observedAt}>{new Date(recommendations.observedAt).toLocaleString(locale)}</time></>}
-            {failed.recommendations && <> · {t.hero.lastKnown}</>}
-          </p>
+          {(recommendations.observedAt || failed.recommendations) && (
+            <p className="mt-2 text-sm text-slate-400">
+              {recommendations.observedAt && (
+                <>{t.fees.updatedAt} <time dateTime={recommendations.observedAt}>{new Date(recommendations.observedAt).toLocaleString(locale)}</time></>
+              )}
+              {failed.recommendations && (
+                <>{recommendations.observedAt && " · "}{t.hero.lastKnown}</>
+              )}
+            </p>
+          )}
         </section>
       ) : <ErrorState message={t.hero.dataTemporarilyUnavailable} onRetry={retry} />}
 
       <section aria-labelledby="confirmed-fees-heading" className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-4 md:p-6">
         <h2 id="confirmed-fees-heading" className="text-lg font-semibold">{t.fees.feeTrend}</h2>
-        <p className="text-sm text-slate-400">{t.fees.feeTrendSubtitle} · mempool.space{failed.history && <> · {t.hero.lastKnown}</>}</p>
+        <p className="text-sm text-slate-400">{t.fees.feeTrendSubtitle}{failed.history && <> · {t.hero.lastKnown}</>}</p>
         {history?.length ? <ConfirmedFeesChart points={history} /> : loading
           ? <LoadingState message={t.fees.connectingFee} />
           : <ErrorState message={t.fees.historyUnavailable} onRetry={retry} />}

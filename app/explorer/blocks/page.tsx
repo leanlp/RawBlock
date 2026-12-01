@@ -52,7 +52,6 @@ export default function BlocksIndexPage() {
     const [blocks, setBlocks] = useState<BlockInfo[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [provider, setProvider] = useState<string | null>(null);
     const [nowMs, setNowMs] = useState(() => Date.now());
     const { t, locale } = useTranslation();
     const pendingRequest = useRef<AbortController | null>(null);
@@ -61,7 +60,7 @@ export default function BlocksIndexPage() {
 
     useExplorerDataTracking({
         connected: !loading && !error && blocks.length > 0,
-        source: provider ? "api" : undefined,
+        source: "api",
         errorType: error ? "load_failed" : undefined,
     });
 
@@ -89,7 +88,6 @@ export default function BlocksIndexPage() {
                 if (!response.ok) throw new Error("Block feed unavailable");
                 const data = await response.json();
                 if (request.signal.aborted) return;
-                setProvider(response.headers.get("X-RawBlock-Provider"));
                 setBlocks(data.blocks);
                 setError(null);
             })
@@ -199,9 +197,6 @@ export default function BlocksIndexPage() {
                                     </p>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
-                                    <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold text-emerald-300">
-                                        {provider ?? "—"}
-                                    </span>
                                     <span className="rounded-full border border-slate-600 bg-slate-800/70 px-3 py-1 text-[11px] font-semibold text-slate-300">
                                         {t.blocks.blockWindow.replace("{count}", String(orderedBlocks.length))}
                                     </span>

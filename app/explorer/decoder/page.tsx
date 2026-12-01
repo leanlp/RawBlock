@@ -80,7 +80,6 @@ function DecoderContent() {
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<DecoderResult | null>(null);
     const [error, setError] = useState('');
-    const [provider, setProvider] = useState<string | null>(null);
 
     const downloadJson = (data: unknown, filename: string) => {
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -99,7 +98,6 @@ function DecoderContent() {
         setError('');
         setResult(null); // Clear previous result to center loader
         setQuery(txQuery);
-        setProvider(null);
         try {
             const response = await fetch("/api/decode-tx", {
                 method: "POST",
@@ -109,7 +107,6 @@ function DecoderContent() {
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || t.decoder.failedToDecode);
             setResult(data);
-            setProvider(data.provider ?? null);
         } catch (err) {
             setError(err instanceof Error ? err.message : t.decoder.failedToDecode);
         } finally {
@@ -237,12 +234,6 @@ function DecoderContent() {
                 )}
 
                 {/* Results Container */}
-                {result ? (
-                    <div className="mb-6 rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs text-slate-300">
-                        {t.decoder.dataSource} {provider ?? t.decoder.unknown}
-                    </div>
-                ) : null}
-
                 {result && isAddress(result) ? (
                     /* ADDRESS VIEW */
                     <div className="space-y-8 animate-in fade-in duration-500">

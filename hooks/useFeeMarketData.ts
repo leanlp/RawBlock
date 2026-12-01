@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import type { ConfirmedFeePoint } from "@/lib/bitcoinProviders";
 
 type Recommendations = {
-  provider: string;
   observedAt: string | null;
   fees: { fast: number; medium: number; slow: number };
 };
@@ -29,7 +28,6 @@ export function useFeeMarketData() {
     async function refresh() {
       const [current, confirmed] = await Promise.allSettled([
         request("/api/bitcoin/fee-rates").then(async response => ({
-          provider: response.headers.get("X-RawBlock-Provider") ?? "",
           observedAt: response.headers.get("X-RawBlock-Updated-At"),
           fees: await response.json() as Recommendations["fees"],
         })),

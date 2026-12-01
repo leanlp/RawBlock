@@ -36,7 +36,7 @@ export default function MempoolPage() {
                         <span className="font-semibold text-slate-500 uppercase tracking-wider">{t.mempool.stream}</span>
                         <div data-testid="mempool-stream-status" role="status">
                             {streamStatus === "live" ? (
-                                <span className={`${statusPill} bg-emerald-500/10 text-emerald-300`}>mempool.space · WebSocket</span>
+                                <span className={`${statusPill} bg-emerald-500/10 text-emerald-300`}>{t.mempool.live}</span>
                             ) : (
                                 <span className={`${statusPill} ${streamInterrupted ? "bg-amber-500/10 text-amber-300" : "bg-cyan-500/10 text-cyan-300"}`}>
                                     {streamLabel[streamStatus]}
@@ -75,7 +75,6 @@ export default function MempoolPage() {
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400" data-testid="mempool-snapshot-status">
                         {snapshot && (
                             <>
-                                <span className={statusPill}>{snapshot.provider}</span>
                                 {snapshot.observedAt === null ? (
                                     <span>{t.mempool.snapshotTimeUnknown}</span>
                                 ) : (

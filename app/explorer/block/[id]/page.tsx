@@ -75,7 +75,6 @@ export default function BlockPage() {
     const router = useRouter();
     const [block, setBlock] = useState<BlockData | null>(null);
     const [loading, setLoading] = useState(true);
-    const [provider, setProvider] = useState<string | null>(null);
     const [missing, setMissing] = useState(false);
     const [latestHeight, setLatestHeight] = useState<number>(Infinity);
     const [computedMerkleRoot, setComputedMerkleRoot] = useState<string | null>(null);
@@ -103,7 +102,6 @@ export default function BlockPage() {
                 const data = await response.json();
                 if (!signal.aborted) {
                     setBlock(data);
-                    setProvider(response.headers.get("X-RawBlock-Provider"));
                 }
             })
             .catch(() => { if (!signal.aborted) setBlock(null); })
@@ -251,7 +249,6 @@ export default function BlockPage() {
                             </div>
                         </Card>
 
-                        {provider && <p className="text-xs text-slate-400">{provider}</p>}
                         <BlockHeaderInspector
                             header={{
                                 hash: block.hash,

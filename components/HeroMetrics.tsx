@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Card, { MetricValue, PanelHeader } from "./Card";
-import ProvenanceBadge from "./ProvenanceBadge";
 import ConfirmedFeesChart from "@/components/ConfirmedFeesChart";
 import { track } from "@/lib/analytics/track";
 import {
@@ -14,7 +13,6 @@ import { formatSatVb } from "@/lib/feeBands";
 import {
   displayableHeroReading,
   HERO_POLL_MS,
-  HISTORY_FRESH_MS,
   isHeroReadingFresh,
   MEMPOOL_FRESH_MS,
   mergeHeroCore,
@@ -42,37 +40,26 @@ function mergePanel<T>(previous: HeroReading<T> | null, incoming: HeroReading<T>
   return updateHeroReading(previous, incoming, Date.now());
 }
 
-function ReadingProvenance({ reading, now, maxAgeMs }: {
-  reading: HeroReading<unknown> | null;
-  now: number;
-  maxAgeMs: number;
-}) {
+function ReadingStatus({ reading }: { reading: HeroReading<unknown> | null }) {
   const { locale, t } = useTranslation();
-  if (!reading) {
-    return <p className="mt-2 text-xs text-slate-400">{t.hero.dataTemporarilyUnavailable}</p>;
-  }
-  const fresh = isHeroReadingFresh(reading, now, maxAgeMs);
-  const source = reading.source === "unknown" ? "Unverified Source"
-    : reading.source === "fallback" ? "Public API"
-    : fresh ? "Node Snapshot" : "Cached Snapshot";
-  const stamp = reading.observedAt === null ? t.hero.unknownObservationTime
-    : new Intl.DateTimeFormat(locale, {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "UTC",
-      timeZoneName: "short",
-    }).format(reading.observedAt);
+  if (!reading) return <p className="mt-2 text-xs text-slate-400">{t.hero.dataTemporarilyUnavailable}</p>;
+  if (!reading.lastKnown && !reading.fromDisk) return null;
+
+  const observedAt = reading.observedAt;
+  const stamp = observedAt === null ? null : new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(observedAt);
 
   return (
-    <div className="mt-2 flex justify-center">
-      <ProvenanceBadge
-        source={source}
-        timestamp={[reading.provider, reading.lastKnown ? t.hero.lastKnown : null, stamp].filter(Boolean).join(" · ")}
-        className="flex-wrap justify-center"
-      />
-    </div>
+    <p className="mt-2 text-xs text-amber-300">
+      {t.hero.lastKnown}
+      {observedAt !== null && <> · <time dateTime={new Date(observedAt).toISOString()}>{stamp}</time></>}
+    </p>
   );
 }
 
@@ -153,7 +140,7 @@ export default function HeroMetrics({ initialMetrics }: { initialMetrics: HeroCo
         <Link href="/explorer/blocks">
           <Card variant="metric" accent="cyan" animateEntrance={false}>
             <MetricValue icon="📦" value={height ? integers.format(height.value) : "—"} label={t.hero.blockHeight} accent="cyan" />
-            <ReadingProvenance reading={height} now={now} maxAgeMs={NETWORK_FRESH_MS} />
+            <ReadingStatus reading={height} />
           </Card>
         </Link>
 
@@ -165,7 +152,7 @@ export default function HeroMetrics({ initialMetrics }: { initialMetrics: HeroCo
               label={t.hero.hashrate}
               accent="orange"
             />
-            <ReadingProvenance reading={hashrate} now={now} maxAgeMs={NETWORK_FRESH_MS} />
+            <ReadingStatus reading={hashrate} />
           </Card>
         </Link>
 
@@ -178,7 +165,7 @@ export default function HeroMetrics({ initialMetrics }: { initialMetrics: HeroCo
               sublabel={mempool?.value.vsizeMb != null ? `${decimals.format(mempool.value.vsizeMb)} vMB` : undefined}
               accent="blue"
             />
-            <ReadingProvenance reading={mempool} now={now} maxAgeMs={MEMPOOL_FRESH_MS} />
+            <ReadingStatus reading={mempool} />
           </Card>
         </Link>
 
@@ -191,7 +178,7 @@ export default function HeroMetrics({ initialMetrics }: { initialMetrics: HeroCo
               sublabel={blocksUntilHalving === null ? undefined : `${integers.format(blocksUntilHalving)} ${t.hero.blocks}`}
               accent="violet"
             />
-            <ReadingProvenance reading={height} now={now} maxAgeMs={NETWORK_FRESH_MS} />
+            <ReadingStatus reading={height} />
           </Card>
         </Link>
       </div>
@@ -212,12 +199,12 @@ export default function HeroMetrics({ initialMetrics }: { initialMetrics: HeroCo
                 </div>
               ))}
             </dl>
-            <ReadingProvenance reading={fees} now={now} maxAgeMs={NETWORK_FRESH_MS} />
+            <ReadingStatus reading={fees} />
             {history && history.value.length > 0 ? (
               <>
                 <p className="mt-3 text-xs text-slate-400">{t.fees.feeTrend}</p>
                 <ConfirmedFeesChart points={history.value} compact />
-                <ReadingProvenance reading={history} now={now} maxAgeMs={HISTORY_FRESH_MS} />
+                <ReadingStatus reading={history} />
               </>
             ) : (
               <p className="mt-3 text-xs text-slate-400">{historyPending ? t.common.loading : t.hero.noFeeHistory}</p>
@@ -253,7 +240,7 @@ export default function HeroMetrics({ initialMetrics }: { initialMetrics: HeroCo
             ) : recentPending ? (
               <p className="text-xs text-slate-400">{t.common.loading}</p>
             ) : null}
-            {(!recentPending || recent) && <ReadingProvenance reading={recent} now={now} maxAgeMs={MEMPOOL_FRESH_MS} />}
+            {(!recentPending || recent) && <ReadingStatus reading={recent} />}
             <p className="pt-2 text-[10px] uppercase tracking-wider text-cyan-400/90">{t.hero.viewFullMempool}</p>
           </Card>
         </Link>

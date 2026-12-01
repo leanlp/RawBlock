@@ -4,47 +4,12 @@ import Header from "@/components/Header";
 import { useBitcoinLiveMetrics } from "@/hooks/useBitcoinLiveMetrics";
 import { useFeeMarketData } from "@/hooks/useFeeMarketData";
 import { formatSatVb } from "@/lib/feeBands";
-import type { BitcoinMetricProvenance, BitcoinMetricSourceClass, BitcoinMetricUpstream } from "@/lib/bitcoinData";
 import ConfirmedFeesChart from "@/components/ConfirmedFeesChart";
-import InfoTooltip from "@/components/InfoTooltip";
-import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
-
-const SOURCE_CLASS_META: Record<BitcoinMetricSourceClass, { label: string; chipClass: string }> = {
-  "local-node": {
-    label: "Local Node",
-    chipClass: "border-emerald-400/40 bg-emerald-500/10 text-emerald-200",
-  },
-  electrs: {
-    label: "Electrs",
-    chipClass: "border-cyan-400/40 bg-cyan-500/10 text-cyan-200",
-  },
-  fallback: {
-    label: "Public API",
-    chipClass: "border-amber-400/40 bg-amber-500/10 text-amber-200",
-  },
-  mixed: {
-    label: "Mixed",
-    chipClass: "border-indigo-400/40 bg-indigo-500/10 text-indigo-200",
-  },
-  unavailable: {
-    label: "Unavailable",
-    chipClass: "border-red-400/40 bg-red-500/10 text-red-200",
-  },
-};
-
-const UPSTREAM_LABEL: Record<BitcoinMetricUpstream, string> = {
-  rawblock: "rawblock gateway",
-  electrs: "electrs",
-  mempool: "mempool.space",
-  blockstream: "blockstream.info",
-  mixed: "mixed providers",
-  unavailable: "no upstream",
-};
 
 export default function VitalsPage() {
   const { status, metrics, error, retry } = useBitcoinLiveMetrics(30_000);
-  const { history, recommendations, loading: feeLoading, retry: retryFees } = useFeeMarketData();
+  const { history, recommendations, loading: feeLoading, failed, retry: retryFees } = useFeeMarketData();
   const cardFees = recommendations?.fees;
   const { t, locale } = useTranslation();
 
@@ -53,46 +18,6 @@ export default function VitalsPage() {
     return formatted === "Data temporarily unavailable" ? formatted : `${formatted} sat/vB`;
   };
 
-  const describeSource = (source: string) => {
-    switch (source) {
-      case "rawblock":
-        return { label: "rawblock node gateway", detail: "Bitcoin Core + electrs stack" };
-      case "mempool":
-        return { label: "mempool.space", detail: "Public API" };
-      case "blockstream":
-        return { label: "blockstream.info", detail: "Public API" };
-      case "mixed":
-        return { label: "mempool.space + blockstream.info", detail: "Public APIs" };
-      case "unavailable":
-        return { label: "Unavailable", detail: "No upstream provider reached" };
-      default:
-        return { label: source, detail: "Unknown source" };
-    }
-  };
-
-  const fallbackProvenance = (timestamp: string): BitcoinMetricProvenance => ({
-    sourceClass: "unavailable",
-    upstream: "unavailable",
-    timestamp,
-  });
-
-  const renderProvenance = (provenance: BitcoinMetricProvenance) => {
-    const sourceMeta = SOURCE_CLASS_META[provenance.sourceClass];
-    const upstream = UPSTREAM_LABEL[provenance.upstream] ?? provenance.upstream;
-    const parsedTime = new Date(provenance.timestamp);
-    const timeLabel = Number.isNaN(parsedTime.getTime()) ? "unknown time" : parsedTime.toLocaleTimeString();
-
-    return (
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-800 pt-3">
-        <span className={`inline-flex items-center rounded-full border px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${sourceMeta.chipClass}`}>
-          {sourceMeta.label}
-        </span>
-        <span className="text-[11px] text-slate-500">
-          {upstream} <span className="font-mono text-slate-400">{timeLabel}</span>
-        </span>
-      </div>
-    );
-  };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 p-4 md:p-8 font-sans">
@@ -132,12 +57,14 @@ export default function VitalsPage() {
           </div>
         ) : null}
 
+        {error && metrics && <p role="status" className="text-sm text-amber-300">{t.hero.lastKnown}</p>}
+
         {metrics ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
               <p className="text-xs uppercase tracking-widest text-slate-500">{t.hero.blockHeight}</p>
               <p className="mt-2 text-3xl font-bold text-slate-100">{metrics.blockHeight?.toLocaleString() ?? "Data temporarily unavailable"}</p>
-              {renderProvenance(metrics.provenance?.blockHeight ?? fallbackProvenance(metrics.lastUpdated))}
+
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
@@ -145,7 +72,7 @@ export default function VitalsPage() {
               <p className="mt-2 text-3xl font-bold text-slate-100">
                 {metrics.hashrateEh !== null ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(metrics.hashrateEh)} EH/s` : "Data temporarily unavailable"}
               </p>
-              {renderProvenance(metrics.provenance?.hashrate ?? fallbackProvenance(metrics.lastUpdated))}
+
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
@@ -154,9 +81,9 @@ export default function VitalsPage() {
                 <p>Fast: {renderFee(cardFees?.fast)}</p>
                 <p>30 min: {renderFee(cardFees?.medium)}</p>
                 <p>60 min: {renderFee(cardFees?.slow)}</p>
-
+                {failed.recommendations && cardFees && <p className="text-xs text-amber-300">{t.hero.lastKnown}</p>}
               </div>
-              {renderProvenance(metrics.provenance?.fees ?? fallbackProvenance(metrics.lastUpdated))}
+
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
@@ -167,32 +94,9 @@ export default function VitalsPage() {
               <p className="mt-1 text-xs text-slate-400">
                 {metrics.blocksUntilHalving !== null ? `${metrics.blocksUntilHalving.toLocaleString()} blocks remaining` : ""}
               </p>
-              {renderProvenance(metrics.provenance?.halving ?? fallbackProvenance(metrics.lastUpdated))}
+
             </div>
 
-            <div className="md:col-span-2 rounded-xl border border-slate-800 bg-slate-900/60 p-5 text-xs text-slate-400">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <InfoTooltip
-                    content="Each metric card shows its data source, provider, and observation time."
-                    label="Vitals data sources"
-                  />
-                  <div className="space-y-1">
-                    <p>
-                      Aggregate source: <span className="text-slate-200">{describeSource(metrics.source).label}</span>{" "}
-                      <span className="text-slate-500">({describeSource(metrics.source).detail})</span>
-                    </p>
-                    <p>Last updated: {new Date(metrics.lastUpdated).toLocaleString()}</p>
-                  </div>
-                </div>
-                <Link
-                  href="/about"
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-950/30 px-3 py-2 text-[11px] font-bold text-slate-200 hover:border-cyan-500/40 hover:text-cyan-200"
-                >
-                  About & Trust
-                </Link>
-              </div>
-            </div>
           </div>
         ) : null}
 
@@ -201,6 +105,7 @@ export default function VitalsPage() {
             <div>
               <p className="text-xs uppercase tracking-widest text-slate-500">Vital Trend Panel</p>
               <h2 className="mt-1 text-lg font-semibold text-slate-100">{t.fees.feeTrend}</h2>
+              {failed.history && !!history?.length && <p className="text-xs text-amber-300">{t.hero.lastKnown}</p>}
             </div>
             <div className="flex flex-wrap gap-2 text-[11px] font-mono">
               <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-red-300">
