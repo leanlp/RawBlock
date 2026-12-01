@@ -81,12 +81,12 @@ test("mempool reconnects to the provider and retains HTTP snapshots", async t =>
   await page.goto(base + "/explorer/mempool");
   const status = page.getByTestId("mempool-stream-status");
   const recent = page.getByTestId("mempool-recent-transactions");
-  await expect(status).toContainText("mempool.space");
+  await expect(status).toHaveText("Live");
   await expect(recent).toContainText(txid);
   await expect(page.getByTestId("candidate-block-panel").getByRole("button", { name: "TreeMap" })).toBeVisible();
   await sockets[0].close();
   await expect(recent).toContainText(txid);
   await expect.poll(() => sockets.length).toBeGreaterThan(1);
-  await expect(status).toContainText("mempool.space");
+  await expect(status).toHaveText("Live");
   assert.equal(new URL(page.url()).origin, base);
 });

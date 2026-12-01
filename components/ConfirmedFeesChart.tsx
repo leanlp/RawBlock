@@ -11,7 +11,13 @@ export default function ConfirmedFeesChart({ points, compact = false }: {
   compact?: boolean;
 }) {
   const { locale, t } = useTranslation();
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+  const fullTime = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC", timeZoneName: "short" });
+  const step = 6 * 60 * 60 * 1000;
+  const start = points[0]?.timestamp ?? 0;
+  const end = points.at(-1)?.timestamp ?? start;
+  const ticks = [];
+  for (let tick = Math.ceil(start / step) * step; tick <= end && ticks.length < 5; tick += step) ticks.push(tick);
   const data = points.map(point => ({ ...point, range: [point.lower, point.upper] }));
   return (
     <div className={compact ? "h-24 w-full min-w-0" : "h-80 w-full min-w-0"}>
@@ -19,9 +25,9 @@ export default function ConfirmedFeesChart({ points, compact = false }: {
         <AreaChart data={data} margin={{ top: 8, right: 12, left: compact ? 0 : 8, bottom: 0 }}>
           <CartesianGrid stroke="#1e293b" strokeDasharray="3 4" vertical={false} />
           <XAxis type="number" dataKey="timestamp" domain={["dataMin", "dataMax"]} hide={compact}
-            tickFormatter={value => time.format(value)} minTickGap={45} stroke="#64748b" />
+            ticks={ticks.length ? ticks : undefined} tickFormatter={value => `${time.format(value)} UTC`} minTickGap={32} stroke="#64748b" />
           <YAxis hide={compact} domain={[0, "auto"]} stroke="#64748b" unit=" sat/vB" width={85} />
-          <Tooltip labelFormatter={value => time.format(Number(value))}
+          <Tooltip labelFormatter={value => fullTime.format(Number(value))}
             contentStyle={{ backgroundColor: "#020617", borderColor: "#334155" }}
             formatter={(value, name) => [
               `${Array.isArray(value) ? value.map(item => formatSatVb(Number(item))).join("–") : formatSatVb(Number(value))} sat/vB`,

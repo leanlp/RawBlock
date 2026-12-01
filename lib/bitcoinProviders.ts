@@ -3,6 +3,7 @@ import { normalizeHashrateToEh } from "@/lib/hashrate";
 export const MEMPOOL = "mempool.space";
 export const BLOCKSTREAM = "blockstream.info";
 const SATS_PER_BTC = 100_000_000;
+const MAX_LIVE_READING_AGE_MS = 120_000;
 export const isHash = (value: string) => /^[a-f0-9]{64}$/i.test(value);
 export const isAddress = (value: string) => /^(?:[13][1-9A-HJ-NP-Za-km-z]{25,34}|bc1[02-9ac-hj-np-z]{11,87})$/i.test(value);
 
@@ -17,27 +18,48 @@ async function read<T>(
   path: string,
   revalidate: number,
   parse: (response: Response) => Promise<T>,
+  live = false,
 ) {
-  const response = await fetch(`https://${source}/api${path}`, {
-    next: { revalidate },
-    signal: AbortSignal.timeout(3500),
-  });
-  if (!response.ok) throw new BitcoinDataError(response.status === 404 ? 404 : 503);
-  const value = await parse(response);
-  const timestamp = Date.parse(response.headers.get("date") ?? "");
-  return { value, source, observedAt: Number.isFinite(timestamp) ? Math.min(timestamp, Date.now()) : Date.now() };
+  const url = `https://${source}/api${path}`;
+  const request = async (bypassCache: boolean) => {
+    const response = await fetch(url, {
+      ...(bypassCache ? { cache: "no-store" } : { next: { revalidate } }),
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!response.ok) throw new BitcoinDataError(response.status === 404 ? 404 : 503);
+    const now = Date.now();
+    const timestamp = Date.parse(response.headers.get("date") ?? "");
+    const age = Number(response.headers.get("age"));
+    const observedAt = Math.min(
+      now,
+      Number.isFinite(timestamp) ? timestamp : now,
+      Number.isFinite(age) && age >= 0 ? now - age * 1_000 : now,
+    );
+    return { response, observedAt };
+  };
+
+  let { response, observedAt } = await request(false);
+  if (live && Date.now() - observedAt > MAX_LIVE_READING_AGE_MS) {
+    await response.body?.cancel().catch(() => {});
+    ({ response, observedAt } = await request(true));
+    if (Date.now() - observedAt > MAX_LIVE_READING_AGE_MS) {
+      await response.body?.cancel().catch(() => {});
+      throw new BitcoinDataError(503);
+    }
+  }
+  return { value: await parse(response), source, observedAt };
 }
 
 const json = <T>(r: Response): Promise<T> => r.json();
 const plain = (r: Response) => r.text();
-export const mempool = <T>(path: string, ttl: number) => read(MEMPOOL, path, ttl, json<T>);
+export const mempool = <T>(path: string, ttl: number, live = false) => read(MEMPOOL, path, ttl, json<T>, live);
 
-async function esplora<T>(path: string, ttl: number, parse: (response: Response) => Promise<T>) {
+async function esplora<T>(path: string, ttl: number, parse: (response: Response) => Promise<T>, live = false) {
   try {
-    return await read(MEMPOOL, path, ttl, parse);
+    return await read(MEMPOOL, path, ttl, parse, live);
   } catch (primary) {
     try {
-      return await read(BLOCKSTREAM, path, ttl, parse);
+      return await read(BLOCKSTREAM, path, ttl, parse, live);
     } catch (backup) {
       if (primary instanceof BitcoinDataError && primary.status === 404 &&
           backup instanceof BitcoinDataError && backup.status === 404) throw primary;
@@ -50,12 +72,12 @@ export const readHeight = () => esplora("/blocks/tip/height", 15, async (respons
   const text = (await response.text()).trim();
   if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text))) throw new BitcoinDataError(503);
   return Number(text);
-});
-export const readMempool = () => esplora<{ count: number; vsize: number }>("/mempool", 15, json);
-export const readRecent = () => esplora<Array<{ txid: string; fee: number; vsize: number }>>("/mempool/recent", 15, json);
+}, true);
+export const readMempool = () => esplora<{ count: number; vsize: number }>("/mempool", 15, json, true);
+export const readRecent = () => esplora<Array<{ txid: string; fee: number; vsize: number }>>("/mempool/recent", 15, json, true);
 
 export async function readHashrate() {
-  const reading = await mempool<{ currentHashrate: number; currentDifficulty: number }>("/v1/mining/hashrate/3d", 60);
+  const reading = await mempool<{ currentHashrate: number; currentDifficulty: number }>("/v1/mining/hashrate/3d", 60, true);
   const hashrateEh = normalizeHashrateToEh(reading.value.currentHashrate, "H/s");
   if (hashrateEh === null) throw new BitcoinDataError(503);
   return { ...reading, value: { hashrateEh, difficulty: reading.value.currentDifficulty } };
@@ -72,12 +94,12 @@ export async function readFees() {
     return await read(MEMPOOL, "/v1/fees/precise", 20, async (response) => {
       const fees = await json<{ fastestFee: number; halfHourFee: number; hourFee: number }>(response);
       return rate(fees.fastestFee, fees.halfHourFee, fees.hourFee);
-    });
+    }, true);
   } catch {
     return read(BLOCKSTREAM, "/fee-estimates", 20, async (response) => {
       const fees = await json<Record<string, number>>(response);
       return rate(fees["1"], fees["3"], fees["6"]);
-    });
+    }, true);
   }
 }
 
@@ -92,7 +114,7 @@ export type ConfirmedFeePoint = {
 export async function readConfirmedFees() {
   const reading = await mempool<Array<{
     timestamp: number; avgHeight: number; avgFee_25: number; avgFee_50: number; avgFee_75: number;
-  }>>("/v1/mining/blocks/fee-rates/24h", 60);
+  }>>("/v1/mining/blocks/fee-rates/24h", 60, true);
   const value: ConfirmedFeePoint[] = reading.value.flatMap(point => {
     const { timestamp, avgHeight, avgFee_25: lower, avgFee_50: median, avgFee_75: upper } = point;
     if (!Number.isSafeInteger(timestamp) || timestamp <= 0 || !Number.isSafeInteger(avgHeight) ||
@@ -189,7 +211,16 @@ export async function readBlock(id: string) {
 }
 
 export async function readMiners() {
-  const reading = await mempool<ChainBlock[]>("/v1/blocks", 25).catch(() => read<ChainBlock[]>(BLOCKSTREAM, "/blocks", 25, json));
+  const tip = await readHeight();
+  const chainWindow = async (response: Response) => {
+    const blocks = await json<ChainBlock[]>(response);
+    if (!Array.isArray(blocks) || !blocks.length || blocks.some((block, index) =>
+      block?.height !== tip.value - index || !isHash(block.id) || !Number.isSafeInteger(block.timestamp)
+    )) throw new BitcoinDataError(503);
+    return blocks;
+  };
+  const reading = await read(MEMPOOL, `/v1/blocks/${tip.value}`, 25, chainWindow, true)
+    .catch(() => read(BLOCKSTREAM, `/blocks/${tip.value}`, 25, chainWindow, true));
   const blocks = reading.value.map(block => ({
     height: block.height, hash: block.id, time: block.timestamp, miner: block.extras?.pool?.name ?? "Unknown", coinbaseHex: block.extras?.coinbaseRaw ?? "",
   }));

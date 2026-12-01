@@ -108,7 +108,6 @@ export default function MempoolVisualizer({ projection, summary, tip, live }: {
                     <h3 className="font-bold text-slate-200 flex items-center gap-2 text-lg">
                         {t.mempool.visualization}
                     </h3>
-                    <span className="text-xs text-slate-400">mempool.space</span>
                 </div>
 
                 {/* Mode Switcher */}

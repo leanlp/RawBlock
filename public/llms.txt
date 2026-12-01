@@ -33,18 +33,13 @@ Repository: https://github.com/leanlp/rawblock
 - Hashing: https://www.rawblock.net/lab/hashing
 - Consensus Debugger: https://www.rawblock.net/lab/consensus
 - Lightning Simulator: https://www.rawblock.net/lab/lightning
-- Scenarios: https://www.rawblock.net/lab/scenarios
 
 ## Analysis
 - UTXO set: https://www.rawblock.net/analysis/utxo
 - Forensics: https://www.rawblock.net/analysis/forensics
-- Privacy: https://www.rawblock.net/analysis/privacy
-- Bridges: https://www.rawblock.net/analysis/bridges
-- Incidents: https://www.rawblock.net/analysis/incidents
 - Evolution: https://www.rawblock.net/analysis/evolution
 - D-Index: https://www.rawblock.net/analysis/d-index
 - Graffiti: https://www.rawblock.net/analysis/graffiti
-- Lightning threats: https://www.rawblock.net/analysis/lightning/threats
 
 ## Learn & research
 - Academy: https://www.rawblock.net/academy

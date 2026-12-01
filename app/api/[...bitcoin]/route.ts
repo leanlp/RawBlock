@@ -80,6 +80,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ bitc
           ok, degraded: !ok, timestamp: new Date().toISOString(),
           dependencies: { chain: dependency(tip), fees: dependency(fees), mempool: dependency(mempool) },
           height: tip?.value ?? null,
+          metrics: { fees: fees?.value ?? null, mempool: mempool?.value ?? null },
         }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
       }
       case "explorer/search": {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readConfirmedFees, readFees } from "../lib/bitcoinProviders";
+import { readConfirmedFees, readFees, readMiners } from "../lib/bitcoinProviders";
 import {
   displayableHeroReading,
   isHeroReadingFresh,
@@ -26,6 +26,8 @@ const reading: HeroReading<number> = {
 };
 
 assert.equal(isHeroReadingFresh(reading, now, NETWORK_FRESH_MS), true);
+assert.equal(isHeroReadingFresh({ ...reading, source: "fallback" }, now, NETWORK_FRESH_MS), true);
+assert.equal(isHeroReadingFresh({ ...reading, source: "unknown" }, now, NETWORK_FRESH_MS), false);
 assert.equal(isHeroReadingFresh({ ...reading, observedAt: null }, now, NETWORK_FRESH_MS), false);
 assert.equal(isHeroReadingFresh({ ...reading, fromDisk: true }, now, NETWORK_FRESH_MS), false);
 assert.equal(isHeroReadingFresh({ ...reading, lastKnown: true }, now, NETWORK_FRESH_MS), false);
@@ -101,4 +103,48 @@ async function testProviderFallback() {
   }
 }
 
-void testProviderFallback().then(() => console.log("Hero metrics and provider fallback regression checks passed."));
+async function testBlockFeedFreshness() {
+  const realFetch = globalThis.fetch;
+  const tipHeight = 978_316;
+  const oldHeight = 978_209;
+  const liveDate = new Date().toUTCString();
+  const oldDate = new Date(Date.now() - 18 * 60 * 60 * 1_000).toUTCString();
+  const block = (height: number) => ({ id: "a".repeat(64), height, timestamp: 1_796_119_881 });
+  const seen: Array<{ path: string; host: string; bypassed: boolean }> = [];
+  let staleBackup = false;
+  globalThis.fetch = async (input, init) => {
+    const { pathname: path, hostname: host } = new URL(String(input));
+    const bypassed = init?.cache === "no-store";
+    seen.push({ path, host, bypassed });
+    if (path === "/api/blocks/tip/height") {
+      return new Response(String(bypassed ? tipHeight : oldHeight), { headers: { date: bypassed ? liveDate : oldDate } });
+    }
+    if (host === "mempool.space" && path === `/api/v1/blocks/${tipHeight}`) {
+      return Response.json([block(oldHeight)], { headers: { date: liveDate } });
+    }
+    if (host === "blockstream.info" && path === `/api/blocks/${tipHeight}`) {
+      return Response.json([block(tipHeight)], { headers: { date: staleBackup ? oldDate : liveDate } });
+    }
+    throw new Error("Unexpected provider URL");
+  };
+  try {
+    const { source, value } = await readMiners();
+    assert.equal(source, "blockstream.info");
+    assert.equal(value.blocks[0].height, tipHeight);
+    assert.deepEqual(seen.map(({ path, bypassed }) => [path, bypassed]), [
+      ["/api/blocks/tip/height", false],
+      ["/api/blocks/tip/height", true],
+      [`/api/v1/blocks/${tipHeight}`, false],
+      [`/api/blocks/${tipHeight}`, false],
+    ]);
+    staleBackup = true;
+    await assert.rejects(readMiners(), { status: 503 });
+    assert.equal(seen.at(-1)?.bypassed, true);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+void testProviderFallback()
+  .then(testBlockFeedFreshness)
+  .then(() => console.log("Hero metrics, provider fallback and block freshness regression checks passed."));

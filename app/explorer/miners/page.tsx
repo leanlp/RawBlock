@@ -12,7 +12,6 @@ import EmptyState, {
 import PageHeader from "../../../components/PageHeader";
 import SafeResponsiveContainer from "@/components/charts/SafeResponsiveContainer";
 import MinerForensicsPanel from "../../../components/miners/MinerForensicsPanel";
-import ProvenanceBadge from "../../../components/ProvenanceBadge";
 import { useTranslation } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -50,20 +49,17 @@ export default function MinersPage() {
   const [data, setData] = useState<MinerData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [modeNotice, setModeNotice] = useState<string | null>(null);
   const { t } = useTranslation();
 
   const fetchData = useCallback((silent = false) => {
     if (!silent) {
       setLoading(true);
       setError(null);
-      setModeNotice(null);
     }
 
     fetch("/api/miners")
       .then(async response => {
         if (!response.ok) throw new Error("Miner data unavailable");
-        setModeNotice(response.headers.get("X-RawBlock-Provider"));
         setData(await response.json() as MinerData);
         setError(null);
       })
@@ -89,27 +85,12 @@ export default function MinersPage() {
       <div className="max-w-6xl mx-auto space-y-8">
         <Header />
 
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <PageHeader
-            title={t.miners.title}
-            subtitle={t.miners.subtitle}
-            icon="⛏️"
-            gradient="from-amber-400 to-orange-500"
-          />
-          {!loading && !error && (
-            <ProvenanceBadge
-              source="Public API"
-              timestamp={new Date().toISOString().split('T')[0]}
-              className="self-start md:self-auto"
-            />
-          )}
-        </div>
-
-        {modeNotice ? (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-            {modeNotice}
-          </div>
-        ) : null}
+        <PageHeader
+          title={t.miners.title}
+          subtitle={t.miners.subtitle}
+          icon="⛏️"
+          gradient="from-amber-400 to-orange-500"
+        />
 
         {loading && <LoadingState message={t.miners.connectingMiner} />}
 

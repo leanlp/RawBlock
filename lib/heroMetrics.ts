@@ -31,11 +31,10 @@ export type HeroHistoryMetrics = HeroReading<ConfirmedFeePoint[]>;
 export const HERO_POLL_MS = 30_000;
 export const NETWORK_FRESH_MS = 75_000;
 export const MEMPOOL_FRESH_MS = 45_000;
-export const HISTORY_FRESH_MS = 90_000;
 const MAX_SNAPSHOT_AGE_MS = 5 * 60_000;
 
 export function isHeroReadingFresh<T>(reading: HeroReading<T> | null, now: number, maxAgeMs: number) {
-  return reading?.source === "node" && !reading.fromDisk && !reading.lastKnown &&
+  return reading != null && reading.source !== "unknown" && !reading.fromDisk && !reading.lastKnown &&
     reading.observedAt !== null && now - reading.observedAt <= maxAgeMs;
 }
 

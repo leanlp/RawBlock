@@ -14,7 +14,7 @@ const CONTACTS = [
 const DATA_STACK = [
   { label: "mempool.space", href: "https://mempool.space/docs/api/rest" },
   { label: "Blockstream Esplora", href: "https://github.com/Blockstream/esplora/blob/master/API.md" },
-  { label: "RawBlock API", href: "/api/network-stats" },
+  { label: "RawBlock · /api/network-stats", href: "/api/network-stats" },
 ];
 
 export default function AboutPage() {

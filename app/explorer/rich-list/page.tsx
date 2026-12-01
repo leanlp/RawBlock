@@ -32,7 +32,7 @@ const normalizeWhale = (value: unknown): WhaleData => {
     };
 };
 
-// Mock Address Labels for Top Addresses
+// Address labels used in the archived ranking.
 const knownWhales: Record<string, { label: string, color: string }> = {
     "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo": { label: "Binance Cold Storage", color: "text-amber-400 border-amber-500/30 bg-amber-500/10" },
     "bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97": { label: "Bitfinex Cold Wallet", color: "text-emerald-400 border-emerald-500/30 bg-emerald-500/10" },
@@ -41,7 +41,7 @@ const knownWhales: Record<string, { label: string, color: string }> = {
 };
 
 export default function RichListPage() {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     const router = useRouter();
     const [decoderQuery, setDecoderQuery] = useState("");
     const [filter, setFilter] = useState("");
@@ -72,8 +72,8 @@ export default function RichListPage() {
                 const message = err instanceof Error ? err.message : "";
                 setError(
                     message === "EMPTY_SNAPSHOT"
-                        ? "Rich list snapshot is temporarily unavailable (empty response). Please retry after the next backend snapshot refresh."
-                        : "Unable to load rich list snapshot from backend."
+                        ? "The archived rich-list response is empty."
+                        : "Unable to load the archived rich list."
                 );
             } finally {
                 setLoading(false);
@@ -91,20 +91,14 @@ export default function RichListPage() {
     const totalBtc = whales.reduce((sum, w) => sum + w.balance, 0);
     const totalUtxos = whales.reduce((sum, w) => sum + w.utxoCount, 0);
 
-    const enhancedWhales = useMemo(() => {
-        return whales.map(w => {
-            // Mock a semi-deterministic 7d change based on address characters
-            const changeChar = w.address.charCodeAt(w.address.length - 1);
-            const flowDirection = changeChar % 3 === 0 ? -1 : changeChar % 2 === 0 ? 1 : 0; // -1 out, 1 in, 0 flat
-            const flowAmount = flowDirection !== 0 ? (changeChar * 25) + (w.rank * 10) : 0;
-
-            return {
-                ...w,
-                tag: knownWhales[w.address] || (w.rank <= 5 ? { label: "Exchange Cold Wallet", color: "text-blue-400 border-blue-500/30 bg-blue-500/10" } : null),
-                flow7d: flowAmount * flowDirection
-            };
-        });
-    }, [whales]);
+    const snapshotTimes = whales.map(whale => Date.parse(whale.fetchedAt));
+    const snapshotDate = snapshotTimes.length > 0 && snapshotTimes.every(Number.isFinite)
+        ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(Math.min(...snapshotTimes))
+        : undefined;
+    const enhancedWhales = useMemo(() => whales.map(whale => ({
+        ...whale,
+        tag: knownWhales[whale.address],
+    })), [whales]);
 
     const filteredWhales = useMemo(() => {
         const q = filter.trim().toLowerCase();
@@ -133,7 +127,7 @@ export default function RichListPage() {
                             {!loading && !error && (
                                 <ProvenanceBadge
                                     source="Cached Snapshot"
-                                    timestamp={new Date().toISOString().split('T')[0]}
+                                    timestamp={snapshotDate}
                                 />
                             )}
                         </div>
@@ -201,24 +195,27 @@ export default function RichListPage() {
                 </div>
 
                 {/* Stats Summary */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="bg-slate-900/50 border border-amber-500/30 rounded-xl p-5 text-center">
-                        <div className="text-3xl font-bold text-amber-400">
-                            {totalBtc.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                {!loading && !error && whales.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="bg-slate-900/50 border border-amber-500/30 rounded-xl p-5 text-center">
+                            <div className="text-3xl font-bold text-amber-400">
+                                {totalBtc.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                            </div>
+                            <div className="text-xs text-slate-500 uppercase mt-1">{t.richList.totalBtc}</div>
                         </div>
-                        <div className="text-xs text-slate-500 uppercase mt-1">{t.richList.totalBtc}</div>
-                    </div>
-                    <div className="bg-slate-900/50 border border-cyan-500/30 rounded-xl p-5 text-center">
-                        <div className="text-3xl font-bold text-cyan-400">
-                            {totalUtxos.toLocaleString()}
+                        <div className="bg-slate-900/50 border border-cyan-500/30 rounded-xl p-5 text-center">
+                            <div className="text-3xl font-bold text-cyan-400">
+                                {totalUtxos.toLocaleString()}
+                            </div>
+                            <div className="text-xs text-slate-500 uppercase mt-1">{t.richList.totalUtxos}</div>
                         </div>
-                        <div className="text-xs text-slate-500 uppercase mt-1">{t.richList.totalUtxos}</div>
+                        <div className="bg-slate-900/50 border border-purple-500/30 rounded-xl p-5 text-center">
+                            <div className="text-3xl font-bold text-purple-400">{whales.length.toLocaleString()}</div>
+                            <div className="text-xs text-slate-500 uppercase mt-1">{t.richList.addressesTracked}</div>
+                        </div>
                     </div>
-                    <div className="bg-slate-900/50 border border-purple-500/30 rounded-xl p-5 text-center">
-                        <div className="text-3xl font-bold text-purple-400">{whales.length.toLocaleString()}</div>
-                        <div className="text-xs text-slate-500 uppercase mt-1">{t.richList.addressesTracked}</div>
-                    </div>
-                </div>
+
+                )}
 
                 {/* Leaderboard */}
                 <div className="bg-slate-900/50 border border-slate-800 rounded-xl overflow-hidden backdrop-blur-sm shadow-2xl">
@@ -229,7 +226,6 @@ export default function RichListPage() {
                                     <th className="p-2 md:p-4 w-20 text-center">{t.richList.rank}</th>
                                     <th className="p-2 md:p-4">{t.richList.address}</th>
                                     <th className="p-2 md:p-4 text-right">{t.richList.balanceBtc}</th>
-                                    <th className="p-2 md:p-4 text-right hidden lg:table-cell">{t.richList.flow7d}</th>
                                     <th className="p-2 md:p-4 text-right hidden md:table-cell">{t.richList.utxos}</th>
                                     <th className="p-2 md:p-4 w-32 text-center hidden md:table-cell">{t.richList.action}</th>
                                 </tr>
@@ -237,9 +233,9 @@ export default function RichListPage() {
                             <tbody className="divide-y divide-slate-800/50">
                                 {!filteredWhales.length && !loading && (
                                     <tr>
-                                        <td colSpan={6} className="p-6 text-center text-sm text-slate-400">
+                                        <td colSpan={5} className="p-6 text-center text-sm text-slate-400">
                                             {error
-                                                ? "No rich-list rows available while the backend snapshot is unavailable."
+                                                ? "The archived rich list is unavailable."
                                                 : "No rows match the current filter."}
                                         </td>
                                     </tr>
@@ -255,7 +251,7 @@ export default function RichListPage() {
                                         </td>
                                         <td className="p-2 md:p-4">
                                             <div className="flex flex-col gap-1">
-                                                <div className="font-mono text-xs md:text-sm text-cyan-300/80 group-hover:text-cyan-300 truncate max-w-[150px] md:max-w-md">
+                                                <div className="font-mono text-xs md:text-sm text-cyan-300/80 group-hover:text-cyan-300 truncate max-w-[150px] md:max-w-[220px] xl:max-w-md">
                                                     {whale.address}
                                                 </div>
                                                 {whale.tag && (
@@ -268,26 +264,13 @@ export default function RichListPage() {
                                         <td className="p-2 md:p-4 text-right font-bold text-slate-200">
                                             {whale.balance.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span className="text-[10px] text-slate-500 font-normal">BTC</span>
                                         </td>
-                                        <td className="p-2 md:p-4 text-right hidden lg:table-cell">
-                                            {whale.flow7d > 0 ? (
-                                                <span className="text-emerald-400 text-xs flex items-center justify-end gap-1">
-                                                    ↑ +{Math.abs(whale.flow7d).toLocaleString()}
-                                                </span>
-                                            ) : whale.flow7d < 0 ? (
-                                                <span className="text-rose-400 text-xs flex items-center justify-end gap-1">
-                                                    ↓ -{Math.abs(whale.flow7d).toLocaleString()}
-                                                </span>
-                                            ) : (
-                                                <span className="text-slate-500 text-xs">—</span>
-                                            )}
-                                        </td>
                                         <td className="p-2 md:p-4 text-right text-slate-400 hidden md:table-cell">
                                             <span className={whale.utxoCount > 1000 ? 'text-amber-400 font-bold' : ''}>
                                                 {whale.utxoCount.toLocaleString()}
                                             </span>
                                         </td>
                                         <td className="p-2 md:p-4 text-center hidden md:table-cell">
-                                            <div className="flex items-center justify-center gap-2">
+                                            <div className="flex flex-wrap items-center justify-center gap-2">
                                                 <button
                                                     type="button"
                                                     onClick={(e) => {
@@ -296,7 +279,7 @@ export default function RichListPage() {
                                                     }}
                                                     className="min-h-11 text-[10px] bg-slate-800 hover:bg-cyan-900/50 text-slate-400 hover:text-cyan-300 border border-slate-700 rounded px-3 py-1 transition-all"
                                                 >
-                                                    {t.richList.viewUtxos}
+                                                    {t.richList.viewSnapshot}
                                                 </button>
                                                 <button
                                                     type="button"
