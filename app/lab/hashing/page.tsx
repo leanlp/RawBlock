@@ -25,11 +25,10 @@ export default function HashingPage() {
 
     // Output
     const [blockHash, setBlockHash] = useState("");
-    const [valid, setValid] = useState(false);
+    const valid = blockHash.startsWith("0".repeat(targetZeros));
+    const miningSession = useRef<AbortController | null>(null);
 
-    // Refs for mining loop
-    const nonceRef = useRef(nonce);
-    const miningRef = useRef(false);
+    useEffect(() => () => miningSession.current?.abort(), []);
 
     // Crypto Helpers
     async function calculateHash(v: number, p: string, m: string, t: number, b: number, n: number) {
@@ -53,64 +52,52 @@ export default function HashingPage() {
         return hashHex;
     }
 
-    // Effect: Update Hash when fields change (if not auto-mining)
     useEffect(() => {
-        if (!isMining) {
-            calculateHash(version, prevHash, merkleRoot, timestamp, bits, nonce).then(h => {
-                setBlockHash(h);
-                checkValidity(h, targetZeros);
-            });
-        }
-    }, [version, prevHash, merkleRoot, timestamp, bits, nonce, isMining, targetZeros]);
+        if (isMining) return;
+        let cancelled = false;
+        calculateHash(version, prevHash, merkleRoot, timestamp, bits, nonce).then(hash => {
+            if (!cancelled) setBlockHash(hash);
+        });
+        return () => { cancelled = true; };
+    }, [version, prevHash, merkleRoot, timestamp, bits, nonce, isMining]);
 
-    const checkValidity = (hash: string, zeros: number) => {
-        const prefix = "0".repeat(zeros);
-        setValid(hash.startsWith(prefix));
-    };
-
-    // Mining Loop
     const startMining = () => {
-        if (!isMining) {
-            setIsMining(true);
-            miningRef.current = true;
-            nonceRef.current = nonce;
-            mineLoop();
-        } else {
+        if (isMining) {
+            miningSession.current?.abort();
             setIsMining(false);
-            miningRef.current = false;
+            return;
         }
+        const session = new AbortController();
+        miningSession.current = session;
+        setHashrate(0);
+        setIsMining(true);
+        void mineLoop(session.signal);
     };
 
-    const mineLoop = async () => {
-        let localNonce = nonceRef.current;
+    const mineLoop = async (signal: AbortSignal) => {
+        let localNonce = nonce;
         const startTime = Date.now();
         let hashes = 0;
+        const target = "0".repeat(targetZeros);
 
-        // Run in chunks to allow UI render
-        while (miningRef.current) {
+        while (!signal.aborted) {
             localNonce++;
             hashes++;
+            const hash = await calculateHash(version, prevHash, merkleRoot, timestamp, bits, localNonce);
+            if (signal.aborted) return;
 
-            // For speed, we might want to simplify the hash function in the tight loop or minimize overhead
-            // But let's adhere to the "Real" algo
-            const h = await calculateHash(version, prevHash, merkleRoot, timestamp, bits, localNonce);
-
-            if (h.startsWith("0".repeat(targetZeros))) {
-                // FOUND!
+            if (hash.startsWith(target)) {
                 setNonce(localNonce);
-                setBlockHash(h);
-                setValid(true);
+                setBlockHash(hash);
                 setIsMining(false);
-                miningRef.current = false;
-                break;
+                return;
             }
 
-            // Update UI every 1000 iterations
             if (hashes % 4321 === 0) {
                 setNonce(localNonce);
-                setBlockHash(h);
-                setHashrate(Math.round(hashes / ((Date.now() - startTime) / 1000)));
-                await new Promise(r => setTimeout(r, 0)); // Yield
+                setBlockHash(hash);
+                setHashrate(Math.round(hashes * 1000 / Math.max(1, Date.now() - startTime)));
+                await new Promise(resolve => setTimeout(resolve, 0));
             }
         }
     };
@@ -164,38 +151,40 @@ export default function HashingPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-[10px] text-slate-500 uppercase mb-1">Version</label>
-                                <input type="number" value={version} onChange={e => setVersion(parseInt(e.target.value))} className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-sm font-mono text-blue-400" />
+                                <input type="number" value={version} disabled={isMining} onChange={e => setVersion(parseInt(e.target.value))} className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-sm font-mono text-blue-400" />
                             </div>
                             <div>
                                 <label className="block text-[10px] text-slate-500 uppercase mb-1">Timestamp</label>
-                                <input type="number" value={timestamp} onChange={e => setTimestamp(parseInt(e.target.value))} className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-sm font-mono text-purple-400" />
+                                <input type="number" value={timestamp} disabled={isMining} onChange={e => setTimestamp(parseInt(e.target.value))} className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-sm font-mono text-purple-400" />
                             </div>
                         </div>
 
                         <div>
                             <label className="block text-[10px] text-slate-500 uppercase mb-1">Previous Block Hash</label>
-                            <input type="text" value={prevHash} onChange={e => setPrevHash(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-xs font-mono text-slate-400" />
+                            <input type="text" value={prevHash} disabled={isMining} onChange={e => setPrevHash(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-xs font-mono text-slate-400" />
                         </div>
 
                         <div>
                             <label className="block text-[10px] text-slate-500 uppercase mb-1">Merkle Root</label>
-                            <input type="text" value={merkleRoot} onChange={e => setMerkleRoot(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-xs font-mono text-slate-400" />
+                            <input type="text" value={merkleRoot} disabled={isMining} onChange={e => setMerkleRoot(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-xs font-mono text-slate-400" />
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-[10px] text-slate-500 uppercase mb-1">Bits (Diff)</label>
-                                <input type="number" value={bits} onChange={e => setBits(parseInt(e.target.value))} className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-sm font-mono text-slate-400" />
+                                <input type="number" value={bits} disabled={isMining} onChange={e => setBits(parseInt(e.target.value))} className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-sm font-mono text-slate-400" />
                             </div>
                             <div className="relative">
                                 <label className="block text-[10px] text-slate-500 uppercase mb-1">Nonce (The Key)</label>
-                                <input type="number" value={nonce} onChange={e => setNonce(parseInt(e.target.value))} className="w-full bg-slate-950 border border-rose-500/50 rounded p-2 text-sm font-mono text-rose-400 font-bold" />
+                                <input type="number" value={nonce} disabled={isMining} onChange={e => setNonce(parseInt(e.target.value))} className="w-full bg-slate-950 border border-rose-500/50 rounded p-2 text-sm font-mono text-rose-400 font-bold" />
                             </div>
                         </div>
 
                         <div className="pt-4 border-t border-slate-800/50 flex justify-between items-center">
-                            <div className="text-xs text-slate-500">
-                                {isMining ? <span className="text-emerald-400 animate-pulse">Running: {hashrate} H/s</span> : "Idle"}
+                            <div className="text-xs text-slate-500" role="status">
+                                {isMining ? (
+                                    <span className="text-emerald-400">{t.hashingFoundry.running} · {hashrate} H/s</span>
+                                ) : valid ? <span className="text-emerald-400">{t.hashingFoundry.targetMet}</span> : t.hashingFoundry.ready}
                             </div>
                             <button
                                 onClick={startMining}
@@ -230,7 +219,7 @@ export default function HashingPage() {
                                 </motion.div>
                             )}
 
-                            {!valid && !isMining && (
+                            {blockHash && !valid && !isMining && (
                                 <div className="mt-8 text-xs text-rose-500 bg-rose-500/10 px-3 py-1 rounded">
                                     Invalid Proof of Work. Hash must start with {targetZeros} zeros.
                                 </div>

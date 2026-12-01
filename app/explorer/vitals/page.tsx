@@ -46,7 +46,7 @@ export default function VitalsPage() {
   const { status, metrics, error, retry } = useBitcoinLiveMetrics(30_000);
   const { history, recommendations, loading: feeLoading, retry: retryFees } = useFeeMarketData();
   const cardFees = recommendations?.fees;
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
 
   const renderFee = (value: number | null | undefined) => {
     const formatted = formatSatVb(value);
@@ -143,7 +143,7 @@ export default function VitalsPage() {
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
               <p className="text-xs uppercase tracking-widest text-slate-500">{t.hero.hashrate}</p>
               <p className="mt-2 text-3xl font-bold text-slate-100">
-                {metrics.hashrateEh !== null ? `${metrics.hashrateEh} EH/s` : "Data temporarily unavailable"}
+                {metrics.hashrateEh !== null ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(metrics.hashrateEh)} EH/s` : "Data temporarily unavailable"}
               </p>
               {renderProvenance(metrics.provenance?.hashrate ?? fallbackProvenance(metrics.lastUpdated))}
             </div>

@@ -19,7 +19,7 @@ export function useHeroSnapshot<T>(
     let timer: ReturnType<typeof setTimeout>;
     const refresh = async () => {
       let next: T | null = null;
-      const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(3_500)]);
+      const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(9_000)]);
       try {
         const response = await fetch(`/api/bitcoin/metrics?view=${view}`, {
           cache: "no-store",

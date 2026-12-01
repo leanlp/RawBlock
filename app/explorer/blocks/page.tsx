@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Header from "../../../components/Header";
 import Card, { CardRow, MetricValue } from "../../../components/Card";
@@ -26,7 +26,6 @@ const MINER_TONE_CLASSES = [
     "bg-fuchsia-500/10 text-fuchsia-300 border-fuchsia-500/25",
     "bg-amber-500/10 text-amber-300 border-amber-500/25",
 ];
-const TARGET_BLOCK_INTERVAL_SECONDS = 10 * 60;
 
 const formatHashCompact = (hash: string) => `${hash.slice(0, 10)}...${hash.slice(-8)}`;
 
@@ -55,7 +54,10 @@ export default function BlocksIndexPage() {
     const [error, setError] = useState<string | null>(null);
     const [provider, setProvider] = useState<string | null>(null);
     const [nowMs, setNowMs] = useState(() => Date.now());
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
+    const pendingRequest = useRef<AbortController | null>(null);
+    const headerClock = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const ageSeconds = (block: BlockInfo) => Math.max(0, Math.floor(nowMs / 1000) - block.time);
 
     useExplorerDataTracking({
         connected: !loading && !error && blocks.length > 0,
@@ -73,49 +75,30 @@ export default function BlocksIndexPage() {
         return Array.from(dedupByHeight.values()).sort((a, b) => b.height - a.height);
     }, [blocks]);
 
-    const timelineSecondsByHash = useMemo(() => {
-        const timeline: Record<string, number> = {};
-        const tip = orderedBlocks[0];
-        if (!tip) return timeline;
-        const nowSec = Math.floor(nowMs / 1000);
-        const tipAnchorSec = Math.min(nowSec, tip.time);
-
-        orderedBlocks.forEach((block) => {
-            const blocksBehind = Math.max(0, tip.height - block.height);
-            timeline[block.hash] = tipAnchorSec - blocksBehind * TARGET_BLOCK_INTERVAL_SECONDS;
-        });
-
-        return timeline;
-    }, [orderedBlocks, nowMs]);
-
-    const displayAgeSecondsByHash = useMemo(() => {
-        const ages: Record<string, number> = {};
-        const nowSec = Math.floor(nowMs / 1000);
-
-        orderedBlocks.forEach((block) => {
-            const timelineSec = timelineSecondsByHash[block.hash] ?? block.time;
-            ages[block.hash] = Math.max(0, nowSec - timelineSec);
-        });
-
-        return ages;
-    }, [orderedBlocks, timelineSecondsByHash, nowMs]);
-
     const fetchBlocks = useCallback((silent = false) => {
         if (!silent) {
             setLoading(true);
             setError(null);
         }
 
-        fetch("/api/miners")
+        pendingRequest.current?.abort();
+        const request = new AbortController();
+        pendingRequest.current = request;
+        fetch("/api/miners", { signal: request.signal })
             .then(async response => {
                 if (!response.ok) throw new Error("Block feed unavailable");
                 const data = await response.json();
+                if (request.signal.aborted) return;
                 setProvider(response.headers.get("X-RawBlock-Provider"));
                 setBlocks(data.blocks);
                 setError(null);
             })
-            .catch(() => setError("Block feed is temporarily unavailable."))
-            .finally(() => setLoading(false));
+            .catch(() => {
+                if (!request.signal.aborted) setError("Block feed is temporarily unavailable.");
+            })
+            .finally(() => {
+                if (!request.signal.aborted) setLoading(false);
+            });
     }, []);
 
     useEffect(() => {
@@ -129,6 +112,7 @@ export default function BlocksIndexPage() {
         return () => {
             clearTimeout(timer);
             clearInterval(interval);
+            pendingRequest.current?.abort();
         };
     }, [fetchBlocks]);
 
@@ -145,20 +129,17 @@ export default function BlocksIndexPage() {
         if (orderedBlocks.length === 0) return null;
 
         const latest = orderedBlocks[0];
-        const nowSec = Math.floor(nowMs / 1000);
-        const tipTimelineSec = timelineSecondsByHash[latest.hash] ?? latest.time;
         const uniqueMiners = new Set(orderedBlocks.map((block) => block.miner || "Unknown")).size;
         const oldest = orderedBlocks[orderedBlocks.length - 1];
         const sampleSpanMin = Math.max(1, Math.round((latest.time - oldest.time) / 60));
-        const latestAgeSec = Math.max(0, nowSec - tipTimelineSec);
+
 
         return {
             latestHeight: latest.height,
-            latestAgeSec,
             uniqueMiners,
             sampleSpanMin,
         };
-    }, [orderedBlocks, timelineSecondsByHash, nowMs]);
+    }, [orderedBlocks]);
 
     return (
         <div className="min-h-screen bg-slate-950 text-slate-200 p-4 md:p-8 font-sans">
@@ -188,7 +169,7 @@ export default function BlocksIndexPage() {
                 {!loading && error && (
                     <ErrorState
                         message={error}
-                        onRetry={fetchBlocks}
+                        onRetry={() => fetchBlocks(false)}
                     />
                 )}
 
@@ -226,7 +207,7 @@ export default function BlocksIndexPage() {
                                     </span>
                                     {insights && (
                                         <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold text-cyan-200">
-                                            {t.blocks.lastBlock} {formatAge(insights.latestAgeSec, t.common)}
+                                            {t.blocks.lastBlock} {formatAge(ageSeconds(orderedBlocks[0]), t.common)}
                                         </span>
                                     )}
                                 </div>
@@ -265,7 +246,7 @@ export default function BlocksIndexPage() {
                                 <Card variant="metric" accent="blue">
                                     <MetricValue
                                         icon="🛰️"
-                                        value={formatAge(insights.latestAgeSec, t.common)}
+                                        value={formatAge(ageSeconds(orderedBlocks[0]), t.common)}
                                         label={t.blocks.tipFreshness}
                                         sublabel={t.blocks.updatesEvery15s}
                                         accent="blue"
@@ -291,7 +272,7 @@ export default function BlocksIndexPage() {
                                                 {block.miner}
                                             </span>
                                         </div>
-                                        <span className="text-sm text-cyan-500">{formatAge(displayAgeSecondsByHash[block.hash] ?? Math.max(0, Math.floor(nowMs / 1000 - block.time)), t.common)}</span>
+                                        <span className="text-sm text-cyan-500">{formatAge(ageSeconds(block), t.common)}</span>
                                     </div>
                                     <CardRow
                                         label={t.blocks.hash}
@@ -300,7 +281,7 @@ export default function BlocksIndexPage() {
                                     />
                                     <CardRow
                                         label={t.blocks.timeline}
-                                        value={new Date((timelineSecondsByHash[block.hash] ?? block.time) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                                        value={headerClock.format(block.time * 1000)}
                                         mono
                                     />
                                 </Card>
@@ -355,21 +336,17 @@ export default function BlocksIndexPage() {
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 text-right font-mono text-xs text-cyan-400/90">
-                                                {formatAge(displayAgeSecondsByHash[block.hash] ?? Math.max(0, Math.floor(nowMs / 1000 - block.time)), t.common)}
+                                                {formatAge(ageSeconds(block), t.common)}
                                             </td>
                                             <td
                                                 className="px-6 py-4 text-right font-mono text-slate-500 group-hover:text-slate-300"
-                                                title={`Block header time: ${new Date(block.time * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`}
                                             >
-                                                {new Date((timelineSecondsByHash[block.hash] ?? block.time) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                                                {headerClock.format(block.time * 1000)}
                                             </td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
-                            <div className="border-t border-slate-800 bg-slate-900/40 px-6 py-2 text-right text-[11px] text-slate-500">
-                                {t.blocks.timelineFooter}
-                            </div>
                         </Card>
                     </>
                 )}
