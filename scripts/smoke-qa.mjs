@@ -1,4 +1,5 @@
 import path from "node:path";
+import { expect } from "@playwright/test";
 import { ROUTE_COUNTS, ROUTE_MATRIX, QA_VIEWPORTS, SCENARIO_DEFINITIONS } from "./qa/inventory.mjs";
 import {
   BASE_URL,
@@ -142,6 +143,23 @@ async function runScenario(browser, definition, outDir) {
         if (await drawer.locator(PAUSED_EXPLORER_LINKS).count()) throw new Error("A paused tool is linked from the mobile menu.");
         await vitalsLink.click();
         await page.waitForURL((url) => url.pathname === "/explorer/vitals");
+        return pass();
+      }
+
+      case "forensics-paused-search": {
+        await gotoScenario(page, "/analysis/forensics", definition.locale);
+        await page.getByText(/la búsqueda directa está pausada/i).waitFor({ state: "visible" });
+        if (await page.locator("#search-input").count()) throw new Error("Forensics still exposes its paused search.");
+        const [archive] = await Promise.all([
+          page.waitForResponse(response => new URL(response.url()).pathname === "/data/forensics/pizza.json" && response.ok()),
+          page.getByRole("button", { name: /Pizza Address/i }).click(),
+        ]);
+        const data = await archive.json();
+        if (data.type !== "address") throw new Error("Expected an archived Pizza address.");
+        const caseNode = page.locator('.react-flow__node[data-id="1XPTgYs9xZ64oM22f7QWpZnqbL6N3Fp1xH"]');
+        await expect(caseNode).toBeInViewport({ ratio: 0.5, timeout: 12_000 });
+        await page.getByRole("link", { name: /buscar en el decoder/i }).click();
+        await page.waitForURL(url => url.pathname === "/explorer/decoder");
         return pass();
       }
 

@@ -118,9 +118,9 @@ const en = {
         description: "Browse the latest blocks, transactions, and miners on the network.",
         action: "Start exploring",
       },
-      traceTransaction: {
-        title: "Trace Transaction",
-        description: "Follow the money flow with our forensic analysis workbench.",
+      forensicsCases: {
+        title: "Explore Forensics Cases",
+        description: "Inspect transaction graphs from Bitcoin case studies.",
         action: "Open forensics",
       },
       protocolVitals: {
@@ -732,6 +732,8 @@ const en = {
   forensics: {
     title: "Transaction Forensics",
     subtitle: "Deep-dive into transaction graphs, cluster analysis, and flow patterns.",
+    searchPaused: "Direct search is temporarily paused. You can still explore the case studies.",
+    openDecoder: "Search in Decoder",
   },
   graffiti: {
     title: "Graffiti Wall",

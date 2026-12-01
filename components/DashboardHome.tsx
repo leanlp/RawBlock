@@ -421,9 +421,9 @@ export default function DashboardHome({ heroMetrics }: { heroMetrics: HeroCoreMe
                     <PrimaryActionCard
                         href="/analysis/forensics"
                         icon="🔍"
-                        title={t.dashboard.primaryActions.traceTransaction.title}
-                        description={t.dashboard.primaryActions.traceTransaction.description}
-                        actionText={t.dashboard.primaryActions.traceTransaction.action}
+                        title={t.dashboard.primaryActions.forensicsCases.title}
+                        description={t.dashboard.primaryActions.forensicsCases.description}
+                        actionText={t.dashboard.primaryActions.forensicsCases.action}
                         color="purple"
                     />
                     <PrimaryActionCard
