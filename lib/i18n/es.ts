@@ -120,9 +120,9 @@ const es: TranslationKeys = {
         description: "Navega los últimos bloques, transacciones y mineros de la red.",
         action: "Comenzar a explorar",
       },
-      traceTransaction: {
-        title: "Rastrear Transacción",
-        description: "Sigue el flujo del dinero con nuestro banco de análisis forense.",
+      forensicsCases: {
+        title: "Explorar casos forenses",
+        description: "Inspeccioná grafos de transacciones de casos de Bitcoin.",
         action: "Abrir forense",
       },
       protocolVitals: {
@@ -735,6 +735,8 @@ const es: TranslationKeys = {
   forensics: {
     title: "Forense de Transacciones",
     subtitle: "Inmersión profunda en grafos de transacciones, análisis de clusters y patrones de flujo.",
+    searchPaused: "La búsqueda directa está pausada. Podés seguir explorando los casos de estudio.",
+    openDecoder: "Buscar en el Decoder",
   },
   graffiti: {
     title: "Muro de Graffiti",

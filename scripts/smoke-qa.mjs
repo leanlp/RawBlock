@@ -145,6 +145,22 @@ async function runScenario(browser, definition, outDir) {
         return pass();
       }
 
+      case "forensics-paused-search": {
+        await gotoScenario(page, "/analysis/forensics", definition.locale);
+        await page.getByText(/la búsqueda directa está pausada/i).waitFor({ state: "visible" });
+        if (await page.locator("#search-input").count()) throw new Error("Forensics still exposes its paused search.");
+        const [archive] = await Promise.all([
+          page.waitForResponse(response => new URL(response.url()).pathname === "/data/forensics/genesis.json" && response.ok()),
+          page.getByRole("button", { name: /Satoshi Genesis/i }).click(),
+        ]);
+        const data = await archive.json();
+        if (data.type !== "address") throw new Error("Expected an archived Genesis address.");
+        await page.locator('.react-flow__node[data-id="1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]').waitFor({ state: "attached" });
+        await page.getByRole("link", { name: /buscar en el decoder/i }).click();
+        await page.waitForURL(url => url.pathname === "/explorer/decoder");
+        return pass();
+      }
+
       case "decoder-sample-decode": {
         await gotoScenario(page, "/explorer/decoder", definition.locale);
         const sampleButton = page.getByRole("button", { name: /genesis|segwit/i }).first();

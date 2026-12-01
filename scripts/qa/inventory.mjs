@@ -50,6 +50,12 @@ export const SCENARIO_DEFINITIONS = [
     viewport: "mobile",
   },
   {
+    id: "forensics-paused-search",
+    title: "Forensics case studies and Decoder stay available with direct search paused",
+    locale: "es",
+    viewport: "mobile",
+  },
+  {
     id: "decoder-sample-decode",
     title: "Decoder sample button populates a decoded result",
     locale: "en",

@@ -2,6 +2,8 @@
 "use client";
 
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import Link from 'next/link';
+import { useTranslation } from '@/lib/i18n';
 import {
     ReactFlow,
     Node,
@@ -20,7 +22,6 @@ import '@xyflow/react/dist/style.css';
 import PageHeader from "../../../components/PageHeader";
 import Header from "../../../components/Header";
 import {
-    Search,
     ShieldAlert,
     Share2,
     Save,
@@ -235,9 +236,9 @@ const initialEdges: Edge[] = [
 ];
 
 export default function ForensicsPage() {
+    const { t } = useTranslation();
     const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
     const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
-    const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(false);
     const [selectedNodeData, setSelectedNodeData] = useState<any>(null);
     const [selectedNode, setSelectedNode] = useState<Node | null>(null);
@@ -365,11 +366,6 @@ export default function ForensicsPage() {
     // --- Keyboard Shortcuts ---
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            // Cmd+F or Ctrl+F to focus search
-            if ((e.metaKey || e.ctrlKey) && e.key === 'f') {
-                e.preventDefault();
-                document.getElementById('search-input')?.focus();
-            }
             // Delete / Backspace to remove node
             if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNode) {
                 setNodes((nds) => nds.filter((n) => n.id !== selectedNode.id));
@@ -406,7 +402,6 @@ export default function ForensicsPage() {
     const fetchNodeData = async (query: string) => {
         setLoading(true);
         try {
-            // Use internal Next.js Proxy (Direct RPC)
             const res = await fetch('/api/proxy-rpc', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -423,41 +418,6 @@ export default function ForensicsPage() {
             setLoading(false);
         }
     };
-
-    const handleSearch = async () => {
-        if (!searchQuery) return;
-
-        const exists = nodes.find(n => n.id === searchQuery);
-        if (exists) {
-            setNotification({ type: 'error', message: "Node already in workspace" });
-            setSelectedNode(exists);
-            return;
-        }
-
-        const data = await fetchNodeData(searchQuery);
-        if (!data) return;
-
-        // Create Root Node
-        const newNode: Node = {
-            id: searchQuery,
-            type: data.type === 'transaction' ? 'tx' : 'address',
-            position: { x: 500, y: 400 }, // Shifted down
-            data: {
-                label: data.type === 'transaction' ? data.txid.substring(0, 8) + '...' : data.address.substring(0, 8) + '...',
-                value: data.type === 'transaction' ? '0.00' : data.balance, // TODO: Calc value for TX
-                risk: 0,
-                tag: data.type === 'address' ? 'Wallet' : undefined,
-                source: 'Live Node',
-                isHeatmapMode: heatmapMode,
-                block_height: data.blockheight || data.block_height // Save Block Height
-            }
-        };
-
-        setNodes((nds) => nds.concat(newNode));
-    };
-
-
-
 
     // --- Layout Engine ---
     // --- Advanced Layout Engine (Elkjs) ---
@@ -1002,7 +962,6 @@ export default function ForensicsPage() {
     const loadCaseStudy = async (studyId: string) => {
         const study = CASE_STUDIES.find(s => s.id === studyId);
         if (!study) return;
-        setSearchQuery(study.value);
         setLoading(true);
         // Clear graph first
         setNodes([]);
@@ -1402,7 +1361,15 @@ export default function ForensicsPage() {
             <div className="bg-slate-950 px-4 md:px-8 pt-4 z-50 shadow-sm relative">
                 <PageHeader
                     title="Forensics Workbench"
-                    subtitle="Professional Audit Board & Taint Analysis"
+                    subtitle={t.forensics.searchPaused}
+                    actions={(
+                        <Link
+                            href="/explorer/decoder"
+                            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-cyan-500/30 px-4 text-sm font-semibold text-cyan-300 transition-colors hover:bg-cyan-500/10 focus-visible:outline-2 focus-visible:outline-cyan-400"
+                        >
+                            {t.forensics.openDecoder}
+                        </Link>
+                    )}
                     icon={<ShieldAlert className="w-8 h-8 text-cyan-400" />}
                     gradient="from-cyan-400 to-blue-500"
                 />
@@ -1467,26 +1434,6 @@ export default function ForensicsPage() {
                     {/* Command Center (Relocated to Top Right) */}
                     <div className="absolute top-4 right-4 z-30 md:z-50 flex flex-col items-end gap-3 w-[calc(100%-2rem)] md:w-auto pointer-events-none">
 
-                        {/* 1. Search Bar */}
-                        <div className="flex gap-2 w-full md:w-full md:max-w-md pointer-events-auto shadow-2xl shadow-cyan-900/20">
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Enter TxID or Address... (Cmd+F)"
-                                id="search-input"
-                                className="flex-1 bg-slate-900/80 backdrop-blur-xl border border-slate-700/50 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/50 transition-all placeholder:text-slate-500"
-                            />
-                            <button
-                                onClick={handleSearch}
-                                disabled={loading}
-                                className="bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-2 rounded-xl transition-all shadow-lg hover:shadow-cyan-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                {loading ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
-                            </button>
-                        </div>
-
-                        {/* 2. Toolbar (Controls) */}
                         <div className="hidden md:flex bg-slate-900/80 backdrop-blur-md border border-slate-700/50 rounded-2xl md:rounded-full p-2 md:p-1.5 flex-wrap md:flex-nowrap justify-center gap-2 md:gap-1 shadow-xl pointer-events-auto items-center max-w-full overflow-x-auto no-scrollbar">
                             <div className="flex bg-slate-800/50 rounded-full p-1 mr-2 gap-1">
                                 <button
