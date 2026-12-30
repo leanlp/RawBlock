@@ -4,6 +4,7 @@ import { BLOG_POSTS } from "@/data/blogPosts";
 import { graphStore } from "@/lib/graph/store";
 import { getAllPaths } from "@/lib/graph/pathEngine";
 import { getAllAcademyNodeContent } from "@/lib/content/academy";
+import { getPhase1LocalizedEntries } from "@/lib/seo/localeSitemaps";
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.rawblock.net").replace(/\/+$/, "");
 
@@ -129,9 +130,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const glossaryRoutes = Object.keys(GLOSSARY_EN).map((term) => `/glossary/${term}`);
   const blogRoutes = BLOG_POSTS.map((post) => `/blog/${post.slug}`);
 
+  const localizedEnPaths = new Set(getPhase1LocalizedEntries().map((entry) => entry.enPath));
+
   const uniqueRoutes = Array.from(
     new Set([...staticRoutes, ...pathRoutes, ...academyNodeRoutes, ...glossaryRoutes, ...blogRoutes]),
-  );
+  ).filter((route) => !localizedEnPaths.has(route));
 
   return uniqueRoutes.map((route) => {
     const seo = getSeoMetadata(route);

@@ -22,13 +22,23 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const safeId = sanitizeBlockIdentifier(id);
-  return buildPageMetadata({
+  const isBlockHash = /^[0-9a-fA-F]{64}$/.test(safeId);
+  const metadata = buildPageMetadata({
     title: `Block ${safeId}`,
     description:
       "Inspect Bitcoin block headers, merkle root/proof visualization, block transaction distribution, and coinbase decoding.",
     path: `/explorer/block/${encodeURIComponent(safeId)}`,
     keywords: ["bitcoin block header", "merkle root", "coinbase transaction", "block explorer"],
   });
+
+  if (isBlockHash) {
+    return {
+      ...metadata,
+      robots: { index: false, follow: true },
+    };
+  }
+
+  return metadata;
 }
 
 export default async function ExplorerBlockDetailLayout({

@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { buildPageMetadata } from "@/lib/seo";
+import JsonLd from "@/components/seo/JsonLd";
+import LocalizedSeoContentSection from "@/components/seo/LocalizedSeoContentSection";
+import { breadcrumbJsonLd, buildPageMetadata, faqJsonLd } from "@/lib/seo";
+import { getSeoPageContent } from "@/lib/seo/pageContent";
+
+const seo = getSeoPageContent("fees");
 
 export const metadata = buildPageMetadata({
   title: "Fee Market Intelligence",
@@ -10,6 +15,18 @@ export const metadata = buildPageMetadata({
 });
 
 export default function ExplorerFeesLayout({ children }: { children: ReactNode }) {
-  return children;
+  return (
+    <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Explorer", path: "/explorer/mempool" },
+          { name: "Fee Market Intelligence", path: "/explorer/fees" },
+        ])}
+      />
+      <JsonLd data={faqJsonLd(seo.faqs)} />
+      {children}
+      <LocalizedSeoContentSection pageKey="fees" />
+    </>
+  );
 }
-

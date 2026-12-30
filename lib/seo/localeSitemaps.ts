@@ -1,5 +1,6 @@
 import { getAllAcademyNodeContent } from "@/lib/content/academy";
 import { getAllPaths } from "@/lib/graph/pathEngine";
+import { graphStore } from "@/lib/graph/store";
 
 export type LocaleCode = "en" | "es";
 
@@ -20,13 +21,15 @@ const RESEARCH_LOCALIZED_ROUTES = [
 ] as const;
 
 export function getPhase1LocalizedEntries(): LocalizedSitemapEntry[] {
-  const academyEntries = getAllAcademyNodeContent("en").map((node) => ({
-    enPath: `/academy/${node.id}`,
-    esPath: `/es/academy/${node.id}`,
-    lastModified: `${node.verifiedAt}T00:00:00Z`,
-    changefreq: "weekly" as const,
-    priority: 0.76,
-  }));
+  const academyEntries = getAllAcademyNodeContent("en")
+    .filter((node) => Boolean(graphStore.getNode(node.id)))
+    .map((node) => ({
+      enPath: `/academy/${node.id}`,
+      esPath: `/es/academy/${node.id}`,
+      lastModified: `${node.verifiedAt}T00:00:00Z`,
+      changefreq: "weekly" as const,
+      priority: 0.76,
+    }));
 
   const academyLanding: LocalizedSitemapEntry = {
     enPath: "/academy",

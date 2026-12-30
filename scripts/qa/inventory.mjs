@@ -17,6 +17,8 @@ export const QA_VIEWPORTS = [
 ];
 
 export const ROUTE_REDIRECTS = [
+  { path: "/explorer", destination: "/explorer/mempool" },
+  { path: "/es", destination: "/es/academy" },
   { path: "/explorer/api", destination: "/explorer/rpc" },
   { path: "/vitals", destination: "/explorer/vitals" },
   { path: "/labs", destination: "/lab/script" },
@@ -27,7 +29,7 @@ export const ROUTE_REDIRECTS = [
   { path: "/knowledge/vulnerabilities", destination: "/research/vulnerabilities" },
   { path: "/knowledge/attacks", destination: "/research/attacks" },
   { path: "/knowledge/assumptions", destination: "/research/assumptions" },
-  { path: "/knowledge/policy-vs-consensus", destination: "/research/policy-vs-consensus" },
+  { path: "/knowledge/policy-vs-consensus", destination: "/research/policy" },
 ];
 
 export const SCENARIO_DEFINITIONS = [
