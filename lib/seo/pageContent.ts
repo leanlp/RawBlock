@@ -14,6 +14,9 @@ export type SeoPageKey =
   | "scriptLab"
   | "mempool"
   | "blocks"
+  | "fees"
+  | "vitals"
+  | "graph"
   | "academy"
   | "about";
 
@@ -187,10 +190,175 @@ const EN: Record<SeoPageKey, SeoPageContent> = {
       { href: "https://github.com/leanlp/rawblock", label: "GitHub repository" },
     ],
   },
+  fees: {
+    h1: "Bitcoin Fee Market Intelligence & Confirmation Estimates",
+    paragraphs: [
+      "Bitcoin transaction fees are priced in satoshis per virtual byte (sat/vB) rather than a percentage of the amount sent. Miners prioritize transactions offering the highest feerate when assembling each candidate block under the 4 million weight-unit consensus limit.",
+      "Raw Block tracks economy (about 60 minutes), standard (about 30 minutes), and express (next block) confirmation targets alongside a 24-hour confirmed feerate history so you can benchmark current congestion before broadcasting or bumping a transaction with RBF or CPFP.",
+    ],
+    faqs: [
+      {
+        question: "What does sat/vB mean in Bitcoin fee estimation?",
+        answer:
+          "sat/vB stands for satoshis per virtual byte, where 1 vByte equals 4 weight units. Because SegWit and Taproot witness data receive a 75% weight discount, modern address types pay less in total fees for the same sat/vB target.",
+      },
+      {
+        question: "How do I choose between Economy, Standard, and Express fee tiers?",
+        answer:
+          "Use Express when you need inclusion in the next block, Standard for typical half-hour settlement, and Economy for non-urgent transfers or UTXO consolidation during low-congestion windows.",
+      },
+      {
+        question: "Why can recommended Bitcoin fees change rapidly?",
+        answer:
+          "Sudden transaction bursts, slower inter-block mining intervals, or large batch payouts can fill the tip of the mempool quickly, pushing minimum next-block feerates higher until miners clear the backlog.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/explorer/mempool", label: "Live Mempool Feed" },
+      { href: "/explorer/vitals", label: "Protocol Vitals" },
+      { href: "/explorer/blocks", label: "Block Ledger" },
+      { href: "/explorer/decoder", label: "Transaction Decoder" },
+    ],
+  },
+  vitals: {
+    h1: "Bitcoin Mainnet Telemetry & Network Health Overview",
+    paragraphs: [
+      "Protocol Vitals aggregates core Bitcoin mainnet indicators—tip block height, estimated network hashrate in EH/s, live feerate tiers, and halving block countdown—in a single operational view backed by source-labeled public Bitcoin providers.",
+      "Monitoring block cadence alongside fee pressure and hashrate helps operators, researchers, and developers spot difficulty epoch shifts, congestion regimes, and confirmation delays without maintaining a dedicated local node.",
+    ],
+    faqs: [
+      {
+        question: "How is Bitcoin network hashrate estimated?",
+        answer:
+          "Hashrate is not reported directly by miners; it is inferred from current proof-of-work difficulty and the observed rate of recently mined blocks over rolling time windows.",
+      },
+      {
+        question: "How is the Bitcoin halving countdown calculated?",
+        answer:
+          "Bitcoin reduces the block subsidy by 50% every 210,000 blocks. Remaining days are estimated from the exact number of blocks left until the next halving height assuming an average 10-minute block interval.",
+      },
+      {
+        question: "Where do Raw Block protocol vital readings come from?",
+        answer:
+          "Live telemetry is fetched through public Bitcoin data providers (mempool.space with Blockstream fallback) and falls back gracefully to last-known snapshots when upstream APIs are degraded.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/explorer/fees", label: "Fee Market Intelligence" },
+      { href: "/explorer/mempool", label: "Live Mempool Feed" },
+      { href: "/explorer/miners", label: "Miner Forensics" },
+      { href: "/analysis/utxo", label: "UTXO Set Analysis" },
+    ],
+  },
+  graph: {
+    h1: "Interactive Bitcoin Protocol Dependency Graph",
+    paragraphs: [
+      "The Raw Block protocol dependency map visualizes how Bitcoin primitives, consensus rules, cryptographic upgrades, security assumptions, and historical vulnerabilities connect across the stack.",
+      "Switch between the guided foundations path and the full protocol map to inspect upstream dependencies, mitigation links, and attack surfaces, then open any node directly in the Bitcoin Academy for source-backed technical documentation.",
+    ],
+    faqs: [
+      {
+        question: "What node categories are included in the Bitcoin protocol map?",
+        answer:
+          "Nodes are grouped into eight technical lanes: primitives, consensus rules, mechanisms, protocol upgrades, attacks, vulnerabilities, security assumptions, and system properties.",
+      },
+      {
+        question: "How do consensus links differ from policy links?",
+        answer:
+          "Consensus links reflect block and transaction validity rules enforced by every full node, whereas policy links describe relay and mempool defaults that individual nodes can configure without risking a chain split.",
+      },
+      {
+        question: "Can I study each concept node in depth?",
+        answer:
+          "Yes. Selecting any node opens its relationships and links directly to the corresponding Academy lesson with live mainnet context and references.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/academy", label: "Bitcoin Academy" },
+      { href: "/paths/bitcoin-foundations", label: "Bitcoin Foundations Path" },
+      { href: "/research/vulnerabilities", label: "Vulnerabilities Registry" },
+      { href: "/research/attacks", label: "Attack Vectors Registry" },
+    ],
+  },
 };
 
-/** Spanish mirrors for pages with /es routes (Academy); others stay English on EN URLs. */
+/** Spanish mirrors for localized and shared pages. */
 const ES_PARTIAL: Partial<Record<SeoPageKey, SeoPageContent>> = {
+  fees: {
+    h1: "Inteligencia del Mercado de Comisiones de Bitcoin",
+    paragraphs: [
+      "Las comisiones de Bitcoin se expresan en satoshis por byte virtual (sat/vB) y no como porcentaje del monto enviado. Los mineros priorizan las transacciones con mayor tasa de comisión dentro del límite de consenso de 4 millones de unidades de peso por bloque.",
+      "Raw Block monitorea objetivos de confirmación Económico (~60 min), Estándar (~30 min) y Exprés (próximo bloque) junto con el historial confirmado de 24 horas para evaluar congestión antes de enviar o acelerar con RBF o CPFP.",
+    ],
+    faqs: [
+      {
+        question: "¿Qué significa sat/vB en las comisiones de Bitcoin?",
+        answer:
+          "sat/vB significa satoshis por byte virtual (1 vByte = 4 unidades de peso). Las salidas SegWit y Taproot reciben descuento de testigo y pagan menos comisión total para el mismo objetivo de sat/vB.",
+      },
+      {
+        question: "¿Cómo elegir entre Económico, Estándar y Exprés?",
+        answer:
+          "Usá Exprés para entrar en el próximo bloque, Estándar para confirmación habitual en ~30 minutos y Económico para envíos no urgentes o consolidación de UTXOs.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/explorer/mempool", label: "Mempool en vivo" },
+      { href: "/explorer/vitals", label: "Signos vitales del protocolo" },
+      { href: "/explorer/blocks", label: "Registro de bloques" },
+      { href: "/explorer/decoder", label: "Decodificador de transacciones" },
+    ],
+  },
+  vitals: {
+    h1: "Signos Vitales y Telemetría de la Red Bitcoin",
+    paragraphs: [
+      "Signos Vitales reúne la altura actual de bloque, la estimación de hashrate en EH/s, los niveles de comisión activos y la cuenta regresiva al próximo halving con trazabilidad de proveedor.",
+      "Observar la cadencia de bloques junto a la presión de comisiones permite anticipar cambios de dificultad y episodios de congestión sin operar un nodo local.",
+    ],
+    faqs: [
+      {
+        question: "¿Cómo se estima el hashrate de Bitcoin?",
+        answer:
+          "Se infiere a partir de la dificultad actual de prueba de trabajo y el ritmo observado de bloques minados en ventanas recientes.",
+      },
+      {
+        question: "¿Cómo se calcula la cuenta regresiva del halving?",
+        answer:
+          "El subsidio se reduce a la mitad cada 210.000 bloques; los días estimados se calculan a partir de los bloques restantes asumiendo 10 minutos por bloque en promedio.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/explorer/fees", label: "Mercado de comisiones" },
+      { href: "/explorer/mempool", label: "Mempool en vivo" },
+      { href: "/explorer/miners", label: "Forense de mineros" },
+      { href: "/analysis/utxo", label: "Análisis UTXO" },
+    ],
+  },
+  graph: {
+    h1: "Mapa Interactivo de Dependencias del Protocolo Bitcoin",
+    paragraphs: [
+      "El mapa de dependencias de Raw Block muestra cómo se conectan primitivas, reglas de consenso, mejoras criptográficas, supuestos de seguridad y vulnerabilidades históricas de Bitcoin.",
+      "Alterná entre la ruta guiada de fundamentos y el mapa completo para inspeccionar relaciones de mitigación y superficies de ataque, y abrí cualquier nodo directamente en la Academia Bitcoin.",
+    ],
+    faqs: [
+      {
+        question: "¿Qué categorías de nodos incluye el mapa del protocolo?",
+        answer:
+          "Agrupa ocho carriles técnicos: primitivas, reglas de consenso, mecanismos, mejoras, ataques, vulnerabilidades, supuestos de seguridad y propiedades del sistema.",
+      },
+      {
+        question: "¿En qué se diferencian las relaciones de consenso y las de política?",
+        answer:
+          "Las reglas de consenso definen la validez de bloques y transacciones en todos los nodos; las de política regulan el reenvío y la mempool local sin generar bifurcaciones de cadena.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/es/academy", label: "Academia Bitcoin" },
+      { href: "/es/paths/bitcoin-foundations", label: "Ruta Fundamentos de Bitcoin" },
+      { href: "/es/research/vulnerabilities", label: "Registro de vulnerabilidades" },
+      { href: "/es/research/attacks", label: "Vectores de ataque" },
+    ],
+  },
   academy: {
     h1: "Rutas de aprendizaje de la Academia Bitcoin",
     paragraphs: [

@@ -7,16 +7,12 @@ export const metadata: Metadata = {
     default: "Raw Block (ES)",
     template: "%s | Raw Block",
   },
-  alternates: {
-    canonical: "https://www.rawblock.net/es",
-    languages: {
-      en: "https://www.rawblock.net/",
-      es: "https://www.rawblock.net/es",
-      "x-default": "https://www.rawblock.net/",
-    },
-  },
 };
 
 export default function SpanishRootLayout({ children }: { children: ReactNode }) {
-  return <ForcedLanguageProvider locale="es">{children}</ForcedLanguageProvider>;
+  return (
+    <ForcedLanguageProvider locale="es">
+      <div lang="es">{children}</div>
+    </ForcedLanguageProvider>
+  );
 }

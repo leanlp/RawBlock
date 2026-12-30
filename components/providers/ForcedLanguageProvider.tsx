@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { LanguageProvider, type Locale } from "@/lib/i18n";
 
 export default function ForcedLanguageProvider({
@@ -10,6 +10,9 @@ export default function ForcedLanguageProvider({
   locale: Locale;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   return <LanguageProvider initialLocale={locale}>{children}</LanguageProvider>;
 }
-

@@ -80,24 +80,49 @@ async function run() {
   }
 
   let sitemapCount = 0;
-  try {
-    const sitemap = await withTimeout(new URL("/sitemap.xml", BASE_URL));
-    if (!sitemap.ok) throw new Error(`HTTP ${sitemap.status}`);
-    const xml = await sitemap.text();
-    const paths = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname));
-    if (paths.size === 0) throw new Error("No URLs found in the sitemap");
-    sitemapCount = paths.size;
-    const checked = new Set(STATIC_PAGE_ROUTES);
-    for (const route of paths) {
-      if (checked.has(route)) continue;
-      try {
-        results.push({ ...await checkStaticRoute(route), kind: "sitemap" });
-      } catch (error) {
-        results.push({ kind: "sitemap", route, ok: false, status: null, error: String(error) });
+  const sitemapEndpoints = ["/sitemap.xml", "/sitemaps/en.xml", "/sitemaps/es.xml"];
+  const seenAcrossSitemaps = new Map();
+  const checked = new Set(STATIC_PAGE_ROUTES);
+
+  for (const sitemapEndpoint of sitemapEndpoints) {
+    try {
+      const sitemap = await withTimeout(new URL(sitemapEndpoint, BASE_URL));
+      if (!sitemap.ok) throw new Error(`HTTP ${sitemap.status}`);
+      const xml = await sitemap.text();
+      const paths = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname));
+      if (paths.size === 0) throw new Error(`No URLs found in ${sitemapEndpoint}`);
+      sitemapCount += paths.size;
+
+      for (const route of paths) {
+        if (seenAcrossSitemaps.has(route)) {
+          results.push({
+            kind: "sitemap",
+            route,
+            ok: false,
+            status: null,
+            location: null,
+            error: `Duplicate sitemap URL in ${sitemapEndpoint} (already in ${seenAcrossSitemaps.get(route)})`,
+          });
+          continue;
+        }
+        seenAcrossSitemaps.set(route, sitemapEndpoint);
+
+        if (checked.has(route)) continue;
+        checked.add(route);
+        try {
+          const check = await checkStaticRoute(route);
+          results.push({
+            ...check,
+            ok: check.status === 200,
+            kind: "sitemap",
+          });
+        } catch (error) {
+          results.push({ kind: "sitemap", route, ok: false, status: null, error: String(error) });
+        }
       }
+    } catch (error) {
+      results.push({ kind: "sitemap", route: sitemapEndpoint, ok: false, status: null, error: String(error) });
     }
-  } catch (error) {
-    results.push({ kind: "sitemap", route: "/sitemap.xml", ok: false, status: null, error: String(error) });
   }
 
   const failures = results.filter((entry) => !entry.ok);

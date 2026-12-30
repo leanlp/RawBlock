@@ -57,6 +57,19 @@ const nextConfig: NextConfig = {
       ...legacyCors,
       {
         source: "/:path*",
+        has: [legacyHost],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/_next/static/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+      {
+        source: "/es/:path*",
+        headers: [{ key: "Content-Language", value: "es" }],
+      },
+      {
+        source: "/:path*",
         headers: [
           { key: "Content-Security-Policy", value: contentSecurityPolicy },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -70,6 +83,16 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: "/explorer",
+        destination: "/explorer/mempool",
+        permanent: true,
+      },
+      {
+        source: "/es",
+        destination: "/es/academy",
+        permanent: true,
+      },
       {
         source: "/vitals",
         destination: "/explorer/vitals",
@@ -157,12 +180,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/knowledge/policy",
-        destination: "/research/policy-vs-consensus",
+        destination: "/research/policy",
         permanent: true,
       },
       {
         source: "/knowledge/policy-vs-consensus",
-        destination: "/research/policy-vs-consensus",
+        destination: "/research/policy",
         permanent: true,
       },
       {
